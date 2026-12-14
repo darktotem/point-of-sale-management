@@ -1,5 +1,5 @@
 from flask import Blueprint, current_app, jsonify
-from server.utils import totp
+from utils import totp
 from sqlalchemy import func, select
 
 from extensions import db

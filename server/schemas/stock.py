@@ -83,3 +83,8 @@ class BatchQuerySchema(PageQuerySchema):
     product_id = fields.Int()
     tier = fields.String(validate=validate.OneOf(TIERS))
     include_empty = fields.Bool(load_default=False)
+
+
+class MovementQuerySchema(PageQuerySchema):
+    branch_id = fields.Int()
+    product_id = fields.Int()

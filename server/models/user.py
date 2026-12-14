@@ -6,6 +6,7 @@ from extensions import db, bcrypt
 class Role:
     GENERAL_MANAGER = "general_manager"
     STORE_MANAGER = "store_manager"
+    STOCK_MANAGER = STORE_MANAGER
     CASHIER = "cashier"
     SUPERVISOR = "supervisor"
 
@@ -13,6 +14,7 @@ class Role:
 ALL_ROLES = {
     Role.GENERAL_MANAGER, Role.STORE_MANAGER, Role.CASHIER, Role.SUPERVISOR
 }
+Role.ALL = ALL_ROLES
 
 MAX_RECOVERY_ATTEMPTS = 5
 
