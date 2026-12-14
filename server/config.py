@@ -1,8 +1,13 @@
 import os
 
+from dotenv import load_dotenv
 
-def _get_db_url():
-    url = os.environ.get("DATABASE_URL", "sqlite:///inventory.db")
+load_dotenv()
+
+
+def _database_url():
+    """Render gives postgres://...; SQLAlchemy needs a driver. We use psycopg (v3)."""
+    url = os.getenv("DATABASE_URL", "sqlite:///pos.db")
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql+psycopg://", 1)
     elif url.startswith("postgresql://"):
@@ -10,17 +15,20 @@ def _get_db_url():
     return url
 
 
+DEV_SECRET = "dev-only-secret-change-me-in-production-0000"
+
+
 class Config:
-    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-secret-change-me-in-production-0123456789")
-    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "dev-only-jwt-secret-change-me-in-production-0123456789")
-    JWT_EXPIRES_HOURS = int(os.environ.get("JWT_EXPIRES_HOURS", "8"))
-    SQLALCHEMY_DATABASE_URI = _get_db_url()
+    SECRET_KEY = os.getenv("SECRET_KEY", DEV_SECRET)
+    SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    CORS_ORIGINS = [
-        o.strip()
-        for o in os.environ.get(
-            "CORS_ORIGINS",
-            "http://localhost:5173,https://supply-hub-inventory-management-sys.vercel.app",
-        ).split(",")
-        if o.strip()
-    ]
+
+    JWT_EXPIRES_HOURS = int(os.getenv("JWT_EXPIRES_HOURS", "12"))
+    TOTP_ISSUER = os.getenv("TOTP_ISSUER", "POS")
+    CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+
+
+class TestConfig(Config):
+    TESTING = True
+    SECRET_KEY = "test-secret-key-that-is-long-enough-for-hs256"
+    SQLALCHEMY_DATABASE_URI = "sqlite://"

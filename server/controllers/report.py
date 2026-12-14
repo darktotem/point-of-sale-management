@@ -2,7 +2,6 @@
 from decimal import Decimal
 
 from flask import Blueprint, jsonify
-from server.utils.validators import parse_query
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import selectinload
 
