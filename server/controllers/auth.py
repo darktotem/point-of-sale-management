@@ -1,11 +1,11 @@
 from flask import Blueprint, current_app, jsonify
+from utils import totp
 from sqlalchemy import func, select
 
 from extensions import db
 from models import Role, User
 from schemas.admin import UserOutSchema
 from schemas.auth import LoginSchema
-from utils import totp
 from utils.decorators import current_user, login_required, roles_required
 from utils.errors import ApiError
 from utils.security import create_token
@@ -34,6 +34,7 @@ def me():
 def totp_setup():
     """One-time: creates the secret and returns the link for an authenticator app.
     Shown once. To redo it, the general manager resets it (POST /api/users/<id>/reset-totp)."""
+    
     user = current_user()
     if user.totp_secret:
         raise ApiError("Authenticator already set up. Ask the general manager to reset it.", 409)

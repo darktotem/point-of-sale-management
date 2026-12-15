@@ -90,74 +90,21 @@ def list_users():
 @bp.post("/users")
 @roles_required(GM)
 def create_user():
-    actor = current_user()
+    user = current_user()
     data = parse_body(UserCreateSchema())
-    email = data["email"].lower()
-
-    if db.session.scalar(select(User.id).where(func.lower(User.email) == email)):
-        raise ApiError("A user with that email already exists.", 409)
-
-    branch_id = _validated_branch_for_role(actor, data["role"], data.get("branch_id"))
+    _ensure_email_free(user, data["email"])
 
     new_user = User(
-        organization_id=actor.organization_id, branch_id=branch_id, name=data["name"],
-        email=email, phone=data.get("phone"), role=data["role"],
+        organization_id=user.organization_id,
+        name=data["name"],
+        email=data["email"],
+        phone=data.get("phone"),
+        role=data["role"],
+        branch_id=data.get("branch_id"),
     )
     new_user.set_password(data["password"])
     db.session.add(new_user)
     db.session.flush()
-    log_action(actor, "user_created", "user", new_user.id,
-               after={"email": email, "role": new_user.role, "branch_id": branch_id}, branch_id=branch_id)
+    log_action(user, "user_created", "user", new_user.id, after={"name": new_user.name}, branch_id=new_user.branch_id)
     db.session.commit()
     return jsonify(UserOutSchema().dump(new_user)), 201
-
-
-@bp.patch("/users/<int:user_id>")
-@roles_required(GM)
-def update_user(user_id):
-    actor = current_user()
-    target = get_in_org_or_404(User, user_id, actor, "User")
-    data = parse_body(UserUpdateSchema())
-
-    if target.id == actor.id and (data.get("is_active") is False or ("role" in data and data["role"] != target.role)):
-        raise ApiError("You cannot deactivate yourself or change your own role.", 409)
-
-    if "role" in data or "branch_id" in data:
-        role = data.get("role", target.role)
-        requested_branch = data["branch_id"] if "branch_id" in data else target.branch_id
-        data["branch_id"] = _validated_branch_for_role(actor, role, requested_branch)
-
-    before = {"role": target.role, "branch_id": target.branch_id, "is_active": target.is_active}
-    password = data.pop("password", None)
-    for key, value in data.items():
-        setattr(target, key, value)
-    if password:
-        target.set_password(password)
-
-    after = {"role": target.role, "branch_id": target.branch_id, "is_active": target.is_active}
-    if before != after or password:
-        log_action(actor, "user_updated", "user", target.id, before=before,
-                   after={**after, "password_changed": bool(password)}, branch_id=target.branch_id)
-    db.session.commit()
-    return jsonify(UserOutSchema().dump(target))
-
-
-@bp.post("/users/<int:user_id>/reset-totp")
-@roles_required(GM)
-def reset_totp(user_id):
-    actor = current_user()
-    target = get_in_org_or_404(User, user_id, actor, "User")
-    target.totp_secret = None
-    log_action(actor, "totp_reset", "user", target.id, branch_id=target.branch_id)
-    db.session.commit()
-    return jsonify(UserOutSchema().dump(target))
-
-
-def _validated_branch_for_role(actor, role, branch_id):
-    """General managers have no branch (all branches). Everyone else needs one."""
-    if role == Role.GENERAL_MANAGER:
-        return None
-    if branch_id is None:
-        raise ApiError("branch_id is required for this role.", 422)
-    branch = get_in_org_or_404(Branch, branch_id, actor, "Branch")
-    return branch.id
