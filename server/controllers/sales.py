@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from extensions import db
-from models import ApprovalMethod, Branch, Role, Sale, VoidRequest
+from models import ApprovalMethod, Branch, Role, Sale, User, VoidRequest
 from schemas.sales import (
     SaleCreateSchema, SaleOutSchema, SaleQuerySchema, VoidCreateSchema, VoidOutSchema,
     VoidQuerySchema, VoidTotpSchema,
@@ -12,7 +12,7 @@ from schemas.sales import (
 from services import sale_service
 from utils import totp
 from utils.dates import day_bounds
-from utils.decorators import current_user, roles_required
+from utils.decorators import current_user, login_required, roles_required
 from utils.errors import ApiError
 from utils.pagination import page_response
 from utils.scope import resolve_branch_id
@@ -87,25 +87,8 @@ def request_void(sale_id):
 
 # ---------- void requests ----------
 
-
-def _get_sale(user, sale_id):
-    sale = db.session.scalar(
-        select(Sale)
-        .join(Branch, Branch.id == Sale.branch_id)
-        .where(Sale.id == sale_id, Branch.organization_id == user.organization_id)
-        .options(selectinload(Sale.items), selectinload(Sale.payments), selectinload(Sale.cashier))
-    )
-    if sale is None:
-        raise ApiError("Sale not found.", 404)
-    if user.role == Role.CASHIER and sale.cashier_id != user.id:
-        raise ApiError("Sale not found.", 404)
-    if not user.sees_all_branches and sale.branch_id != user.branch_id:
-        raise ApiError("Sale not found.", 404)
-    return sale
-
-
 @bp.get("/void-requests")
-@roles_required(*APPROVERS)
+@roles_required(*SELLERS)
 def list_void_requests():
     user = current_user()
     q = parse_query(VoidQuerySchema())
@@ -116,47 +99,52 @@ def list_void_requests():
         .join(Sale, Sale.id == VoidRequest.sale_id)
         .join(Branch, Branch.id == Sale.branch_id)
         .where(Branch.organization_id == user.organization_id)
-        .options(selectinload(VoidRequest.sale), selectinload(VoidRequest.requested_by), selectinload(VoidRequest.approved_by))
+        .options(
+            selectinload(VoidRequest.sale), selectinload(VoidRequest.requested_by),
+            selectinload(VoidRequest.approved_by),
+        )
         .order_by(VoidRequest.created_at.desc(), VoidRequest.id.desc())
     )
     if branch_id is not None:
         stmt = stmt.where(Sale.branch_id == branch_id)
+    if user.role == Role.CASHIER:
+        stmt = stmt.where(VoidRequest.requested_by_id == user.id)
     if "status" in q:
         stmt = stmt.where(VoidRequest.status == q["status"])
 
     return jsonify(page_response(stmt, VoidOutSchema(), q["page"], q["per_page"]))
 
 
-@bp.get("/void-requests/<int:void_id>")
+@bp.post("/void-requests/<int:void_id>/approve")
 @roles_required(*APPROVERS)
-def get_void_request(void_id):
+def approve_void(void_id):
+    """Supervisor / general manager approves from their own logged-in account
+    (works from another location too)."""
     user = current_user()
     void_request = _get_void_request(user, void_id)
+    sale_service.approve_void(user, void_request, ApprovalMethod.REMOTE)
     return jsonify(VoidOutSchema().dump(void_request))
 
 
 @bp.post("/void-requests/<int:void_id>/approve-totp")
-@roles_required(*APPROVERS)
-def approve_void_totp(void_id):
+@roles_required(*SELLERS)
+def approve_void_with_code(void_id):
+    """Supervisor standing at the till reads out the 6-digit code from their phone.
+    The cashier's session submits it; the supervisor never types a password at the till."""
     user = current_user()
     void_request = _get_void_request(user, void_id)
     data = parse_body(VoidTotpSchema())
 
-    if not user.totp_secret:
-        raise ApiError("Set up TOTP before approving void requests.", 409)
-    if not totp.verify_code(user.totp_secret, data["code"]):
-        raise ApiError("Invalid TOTP code.", 422)
+    if void_request.failed_attempts >= MAX_TOTP_ATTEMPTS:
+        raise ApiError("Too many wrong codes. Ask a supervisor to approve from their own account.", 423)
 
-    sale_service.approve_void(user, void_request, ApprovalMethod.TOTP)
-    return jsonify(VoidOutSchema().dump(void_request))
+    supervisor = db.session.get(User, data["supervisor_id"])
+    if not _valid_approver(supervisor, user, void_request) or not totp.verify_code(supervisor.totp_secret, data["code"]):
+        void_request.failed_attempts += 1
+        db.session.commit()  # keep the count even though we are refusing
+        raise ApiError("Invalid approver or code.", 403)
 
-
-@bp.post("/void-requests/<int:void_id>/approve")
-@roles_required(*APPROVERS)
-def approve_void_remote(void_id):
-    user = current_user()
-    void_request = _get_void_request(user, void_id)
-    sale_service.approve_void(user, void_request, ApprovalMethod.REMOTE)
+    sale_service.approve_void(supervisor, void_request, ApprovalMethod.TOTP)
     return jsonify(VoidOutSchema().dump(void_request))
 
 
@@ -169,16 +157,35 @@ def reject_void(void_id):
     return jsonify(VoidOutSchema().dump(void_request))
 
 
+# ---------- helpers ----------
+
+def _get_sale(user, sale_id):
+    sale = db.session.get(Sale, sale_id)
+    if sale is None:
+        raise ApiError("Sale not found.", 404)
+    resolve_branch_id(user, sale.branch_id)  # outside the user's branches -> 403/404
+    if user.role == Role.CASHIER and sale.cashier_id != user.id:
+        raise ApiError("Sale not found.", 404)
+    return sale
+
+
 def _get_void_request(user, void_id):
-    void_request = db.session.scalar(
-        select(VoidRequest)
-        .join(Sale, Sale.id == VoidRequest.sale_id)
-        .join(Branch, Branch.id == Sale.branch_id)
-        .where(VoidRequest.id == void_id, Branch.organization_id == user.organization_id)
-        .options(selectinload(VoidRequest.sale), selectinload(VoidRequest.requested_by), selectinload(VoidRequest.approved_by))
-    )
+    void_request = db.session.get(VoidRequest, void_id)
     if void_request is None:
         raise ApiError("Void request not found.", 404)
-    if not user.sees_all_branches and void_request.sale.branch_id != user.branch_id:
+    resolve_branch_id(user, void_request.sale.branch_id)
+    if user.role == Role.CASHIER and void_request.requested_by_id != user.id:
         raise ApiError("Void request not found.", 404)
     return void_request
+
+
+def _valid_approver(supervisor, requester, void_request):
+    """Same organization, active, right role, covers this sale's branch, has an
+    authenticator, and is not the person who asked for the void."""
+    if supervisor is None or not supervisor.is_active or not supervisor.totp_secret:
+        return False
+    if supervisor.organization_id != requester.organization_id or supervisor.id == void_request.requested_by_id:
+        return False
+    if supervisor.role == Role.GENERAL_MANAGER:
+        return True
+    return supervisor.role == Role.SUPERVISOR and supervisor.branch_id == void_request.sale.branch_id

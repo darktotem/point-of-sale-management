@@ -78,14 +78,13 @@ def stock_levels():
         func.sum(StockBatch.quantity).label("quantity"),
     ]
     if not (q["unified"] and branch_id is None):
-        select_cols.append(StockBatch.branch_id.label("branch_id"))
         group_cols.append(StockBatch.branch_id)
+        select_cols.append(StockBatch.branch_id.label("branch_id"))
 
     stmt = (
         select(*select_cols)
         .join(StockBatch, StockBatch.product_id == Product.id)
-        .join(Branch, Branch.id == StockBatch.branch_id)
-        .where(Branch.organization_id == user.organization_id)
+        .where(Product.organization_id == user.organization_id, StockBatch.quantity > 0)
         .group_by(*group_cols)
         .order_by(Product.name)
     )
@@ -98,17 +97,17 @@ def stock_levels():
 @bp.get("/batches")
 @roles_required(*STOCK_VIEWERS)
 def list_batches():
+    """Batches with expiry tier, soonest expiry first."""
     user = current_user()
     q = parse_query(BatchQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
 
     stmt = (
         select(StockBatch)
-        .join(Branch, Branch.id == StockBatch.branch_id)
         .join(Product, Product.id == StockBatch.product_id)
-        .where(Branch.organization_id == user.organization_id)
-        .options(selectinload(StockBatch.product), selectinload(StockBatch.branch))
-        .order_by(StockBatch.expiry_date.asc().nulls_last(), StockBatch.id.desc())
+        .where(Product.organization_id == user.organization_id)
+        .options(selectinload(StockBatch.product))
+        .order_by(StockBatch.expiry_date.asc().nulls_last(), StockBatch.id.asc())
     )
     if branch_id is not None:
         stmt = stmt.where(StockBatch.branch_id == branch_id)
@@ -116,34 +115,26 @@ def list_batches():
         stmt = stmt.where(StockBatch.product_id == q["product_id"])
     if not q["include_empty"]:
         stmt = stmt.where(StockBatch.quantity > 0)
+    if "tier" in q:
+        stmt = stmt.where(tier_clause(q["tier"], user.organization))
 
-    batches = db.session.scalars(stmt.limit(q["per_page"] * q["page"])).all()
-    start = (q["page"] - 1) * q["per_page"]
-    rows = batches[start:start + q["per_page"]]
-    for batch in rows:
-        annotate_tiers([batch], user.organization)
-
-    total = db.session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
-    return jsonify({
-        "items": BatchOutSchema(many=True).dump(rows),
-        "page": q["page"],
-        "per_page": q["per_page"],
-        "total": total,
-        "pages": -(-total // q["per_page"]),
-    })
+    schema = BatchOutSchema()
+    page = _page_with_tiers(stmt, schema, q, user)
+    return jsonify(page)
 
 
 @bp.get("/movements")
 @roles_required(*STOCK_VIEWERS)
 def list_movements():
+    """The diary: every change to stock, who made it, and why."""
     user = current_user()
     q = parse_query(MovementQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
 
     stmt = (
         select(StockMovement)
-        .join(Branch, Branch.id == StockMovement.branch_id)
-        .where(Branch.organization_id == user.organization_id)
+        .join(Product, Product.id == StockMovement.product_id)
+        .where(Product.organization_id == user.organization_id)
         .options(selectinload(StockMovement.product), selectinload(StockMovement.user))
         .order_by(StockMovement.created_at.desc(), StockMovement.id.desc())
     )
@@ -151,5 +142,19 @@ def list_movements():
         stmt = stmt.where(StockMovement.branch_id == branch_id)
     if "product_id" in q:
         stmt = stmt.where(StockMovement.product_id == q["product_id"])
+    if "movement_type" in q:
+        stmt = stmt.where(StockMovement.movement_type == q["movement_type"])
 
     return jsonify(page_response(stmt, MovementOutSchema(), q["page"], q["per_page"]))
+
+
+def _page_with_tiers(stmt, schema, q, user):
+    """Like page_response, but sets .tier on each batch before serializing."""
+    total = db.session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
+    batches = db.session.scalars(stmt.limit(q["per_page"]).offset((q["page"] - 1) * q["per_page"])).all()
+    annotate_tiers(batches, user.organization)
+    return {
+        "items": schema.dump(batches, many=True),
+        "page": q["page"], "per_page": q["per_page"], "total": total,
+        "pages": -(-total // q["per_page"]),
+    }
