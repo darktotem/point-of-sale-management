@@ -6,7 +6,6 @@ from extensions import db, bcrypt
 class Role:
     GENERAL_MANAGER = "general_manager"
     STORE_MANAGER = "store_manager"
-    STOCK_MANAGER = STORE_MANAGER
     CASHIER = "cashier"
     SUPERVISOR = "supervisor"
 
