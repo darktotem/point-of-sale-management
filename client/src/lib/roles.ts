@@ -1,37 +1,28 @@
 import type { Role } from '@/api/types'
-import { PATHS } from '@/routes/paths'
-import { ACCESS, ROLE } from './roles'
 
-export interface NavItem {
-  label: string
-  to: string
-  allow: readonly Role[]
-}
+export const ROLE_LABELS = {
+  general_manager: 'General Manager',
+  store_manager: 'Store Manager',
+  cashier: 'Cashier',
+  supervisor: 'Supervisor',
+} as const
 
-export const NAV_ITEMS: NavItem[] = [
-  { label: 'Checkout', to: PATHS.checkout, allow: ACCESS.checkout },
-  { label: 'Sales', to: PATHS.sales, allow: ACCESS.sales },
-  { label: 'Void requests', to: PATHS.voids, allow: ACCESS.voids },
-  { label: 'Dashboard', to: PATHS.reports, allow: ACCESS.reports },
-  { label: 'Stock', to: PATHS.stock, allow: ACCESS.stock },
-  { label: 'Receive stock', to: PATHS.stockIn, allow: ACCESS.stockIn },
-  { label: 'Movements', to: PATHS.movements, allow: ACCESS.stock },
-  { label: 'Expiry alerts', to: PATHS.expiry, allow: ACCESS.expiry },
-  { label: 'Products', to: PATHS.products, allow: ACCESS.products },
-  { label: 'Staff', to: PATHS.staff, allow: ACCESS.staff },
-  { label: 'Branches', to: PATHS.branches, allow: ACCESS.branches },
-]
+export const ROLE = {
+  GM: 'general_manager',
+  STORE: 'store_manager',
+  CASHIER: 'cashier',
+  SUPERVISOR: 'supervisor',
+} as const satisfies Record<string, Role>
 
-/** Where each role lands after login. Must be a page that role is allowed to open. */
-export function homePathFor(role: Role): string {
-  switch (role) {
-    case ROLE.CASHIER:
-      return PATHS.checkout
-    case ROLE.STOCK:
-      return PATHS.stock
-    case ROLE.SUPERVISOR:
-      return PATHS.voids
-    case ROLE.GM:
-      return PATHS.reports
-  }
-}
+export const ACCESS = {
+  checkout: [ROLE.CASHIER, ROLE.SUPERVISOR, ROLE.GM],
+  sales: [ROLE.CASHIER, ROLE.SUPERVISOR, ROLE.GM],
+  voids: [ROLE.SUPERVISOR, ROLE.GM],
+  reports: [ROLE.SUPERVISOR, ROLE.GM],
+  stock: [ROLE.STORE, ROLE.GM],
+  stockIn: [ROLE.STORE, ROLE.GM],
+  expiry: [ROLE.STORE, ROLE.SUPERVISOR, ROLE.GM],
+  products: [ROLE.STORE, ROLE.GM],
+  staff: [ROLE.GM],
+  branches: [ROLE.GM],
+} satisfies Record<string, readonly Role[]>
