@@ -1,5 +1,5 @@
 import { request } from './client'
-import type { Category, Money, Page, PageParams, Product } from './types'
+import type { Category, Money, Page, PageParams, Product } from './types'   
 
 export interface ProductInput {
   name: string
