@@ -27,9 +27,10 @@ def seed():
     db.session.flush()
 
     def make_user(name, email, role, branch=None, with_totp=False):
+        username = email.split('@', 1)[0].replace('-', '_')
         user = User(
             organization_id=org.id, branch_id=branch.id if branch else None,
-            name=name, email=email, role=role,
+            name=name, username=username, email=email, role=role,
         )
         user.set_password(password)
         if with_totp:
@@ -72,3 +73,9 @@ def seed():
     print("Seeded. Log in with any of these (password from SEED_PASSWORD):")
     for u in (gm, sup, stock):
         print(f"  {u.role:16} {u.email}")
+
+
+if __name__ == "__main__":
+    app = create_app()
+    with app.app_context():
+        seed()

@@ -29,10 +29,13 @@ class User(db.Model):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
-    branch_name = db.Column(db.String(120), nullable=False)
+    organization_id = db.Column(db.Integer, db.ForeignKey("organizations.id"), nullable=False, index=True)
+    branch_id = db.Column(db.Integer, db.ForeignKey("branches.id"), nullable=True, index=True)
+    branch_name = db.Column(db.String(120), nullable=True)
     name = db.Column(db.String(120), nullable=False)
     username = db.Column(db.String(30), unique=True, nullable=False, index=True)
     email = db.Column(db.String(120), unique=True)
+    phone = db.Column(db.String(20))
     password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(30), nullable=False)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
@@ -41,8 +44,12 @@ class User(db.Model):
     recovery_code_hash = db.Column(db.String(256))
     recovery_code_expires = db.Column(db.DateTime)
     recovery_attempts = db.Column(db.Integer, default=0, nullable=False)
+    totp_secret = db.Column(db.String(32))
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    organization = db.relationship("Organization", back_populates="users")
+    branch = db.relationship("Branch", back_populates="users")
 
     def set_password(self, raw):
         self.password_hash = bcrypt.generate_password_hash(raw).decode("utf-8")

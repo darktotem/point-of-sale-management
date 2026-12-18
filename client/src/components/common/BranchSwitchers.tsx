@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { adminApi } from '@/api/admin.api'
+import { adminApi } from '@/api/admin'
 import { useBranchScope } from '@/hooks/useBranchScope'
 
 /** General manager only: pick one branch, or "All branches" for the unified view. */

@@ -23,7 +23,7 @@ bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 @bp.post("/login")
 def login():
     data = parse_body(LoginSchema())
-    user = User.query.filter_by(username=data["username"]).first()
+    user = User.query.filter_by(email=data["email"]).first()
     if not user or not user.check_password(data["password"]):
         return {"error": "Invalid username or password"}, 401
     if not user.is_active:
@@ -79,7 +79,7 @@ def totp_setup():
 def verify_recovery_code():
     data = parse_body(VerifyRecoveryCodeSchema())
     generic = "Invalid or expired recovery code"
-    user = User.query.filter_by(username=data["username"]).first()
+    user = User.query.filter_by(email=data["email"]).first()
     if not user or not user.is_active:
         raise ApiError(generic, 400)
 

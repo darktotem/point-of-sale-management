@@ -1,4 +1,4 @@
-import { BranchSwitcher } from '@/components/common/BranchSwitcher'
+import { BranchSwitcher } from '@/components/common/BranchSwitchers'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/features/auth/useAuth'
 import { useBranchScope } from '@/hooks/useBranchScope'
