@@ -39,7 +39,7 @@ def seed():
 
     gm = make_user("General Manager", "gm@demo.test", Role.GENERAL_MANAGER, with_totp=True)
     sup = make_user("Supervisor 1", "supervisor1@demo.test", Role.SUPERVISOR, branch1, with_totp=True)
-    stock = make_user("Stock Manager 1", "stock1@demo.test", Role.STOCK_MANAGER, branch1)
+    stock = make_user("Stock Manager 1", "stock1@demo.test", Role.STORE_MANAGER, branch1)
     make_user("Cashier 1", "cashier1@demo.test", Role.CASHIER, branch1)
     make_user("Cashier 2", "cashier2@demo.test", Role.CASHIER, branch2)
     db.session.flush()

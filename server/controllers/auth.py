@@ -1,20 +1,26 @@
 from flask import Blueprint, current_app, jsonify
-from utils import totp
-from sqlalchemy import func, select
+import jwt
 
+from utils import totp
 from extensions import db
 from models import Role, User
 from schemas.admin import UserOutSchema
-from schemas.auth import LoginSchema
+from schemas.auth import (
+    ChangePasswordSchema,
+    LoginSchema,
+    SetNewPasswordSchema,
+    VerifyRecoveryCodeSchema,
+)
+from utils.audit import log_action
 from utils.decorators import current_user, login_required, roles_required
 from utils.errors import ApiError
-from utils.security import create_token
+from utils.security import create_reset_token, create_token, decode_reset_token
 from utils.validators import parse_body
 
-auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
+bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 
-@auth_bp.post("/login")
+@bp.post("/login")
 def login():
     data = parse_body(LoginSchema())
     user = User.query.filter_by(username=data["username"]).first()
@@ -25,39 +31,36 @@ def login():
 
     return {"token": create_token(user), "user": user.to_dict()}
 
-@auth_bp.get("/me")
+@bp.get("/me")
 @login_required
 def me():
     return jsonify(UserOutSchema().dump(current_user()))
 
-@auth_bp.patch("/change_password")
+@bp.patch("/change_password")
 @login_required
 def change_password():
-     data = parse_body(LoginSchema())
-     if ApiError:
-         return ApiError
-     if data["new_password"] != data["confirm_password"]:
-        return {"error": "Passwords do not match"}, 400
+    data = parse_body(ChangePasswordSchema())
+    if data["new_password"] != data["confirm_password"]:
+        raise ApiError("Passwords do not match", 400)
 
-     user = current_user()
-     if not user.check_password(data["old_password"]):
-        return {"error": "Current password is incorrect"}, 400
-     if data["new_password"] == data["old_password"]:
-        return {"error": "New password must be different"}, 400
+    user = current_user()
+    if not user.check_password(data["old_password"]):
+        raise ApiError("Current password is incorrect", 400)
+    if data["new_password"] == data["old_password"]:
+        raise ApiError("New password must be different", 400)
 
-     user.set_password(data["new_password"])
-     user.must_change_password = False
-     user.clear_recovery_code()
-
-     log_action("change_password", "user", user.id)
-     db.session.commit()
-     return {
+    user.set_password(data["new_password"])
+    user.must_change_password = False
+    user.clear_recovery_code()
+    log_action(user, "change_password", "user", user.id)
+    db.session.commit()
+    return jsonify({
         "message": "Password updated",
         "token": create_token(user),
-        "user": user.to_dict(),
-    } 
+        "user": UserOutSchema().dump(user),
+    })
 
-@auth_bp.post("/totp/setup")
+@bp.post("/totp/setup")
 @roles_required(Role.SUPERVISOR, Role.GENERAL_MANAGER)
 def totp_setup():
     """One-time: creates the secret and returns the link for an authenticator app.
@@ -72,21 +75,44 @@ def totp_setup():
     uri = totp.provisioning_uri(user.totp_secret, user.email, current_app.config["TOTP_ISSUER"])
     return jsonify(secret=user.totp_secret, otpauth_uri=uri), 201
 
-@auth_bp.post("/verify_recovery_code")
+@bp.post("/verify_recovery_code")
 def verify_recovery_code():
-    data = parse_body(LoginSchema)
-    if ApiError:
-      return ApiError
-
-    generic = {"error": "Invalid or expired recovery code"}
+    data = parse_body(VerifyRecoveryCodeSchema())
+    generic = "Invalid or expired recovery code"
     user = User.query.filter_by(username=data["username"]).first()
     if not user or not user.is_active:
-        return generic, 400
+        raise ApiError(generic, 400)
 
     if not user.verify_recovery_code(data["recovery_code"]):
-        db.session.commit()          # saves the failed-attempt count
-        return generic, 400
+        db.session.commit()
+        raise ApiError(generic, 400)
 
-    user.clear_recovery_code()       # the code works only once
+    user.clear_recovery_code()
     db.session.commit()
-    return {"reset_token": create_reset_token(user), "expires_in_minutes": 10}
+    return jsonify(reset_token=create_reset_token(user), expires_in_minutes=10)
+
+
+@bp.post("/set_new_password")
+def set_new_password():
+    data = parse_body(SetNewPasswordSchema())
+    if data["new_password"] != data["confirm_password"]:
+        raise ApiError("Passwords do not match", 400)
+
+    invalid = "Reset session is invalid. Ask IT for a new code"
+    try:
+        payload = decode_reset_token(data["reset_token"])
+        user = db.session.get(User, int(payload["sub"]))
+    except jwt.ExpiredSignatureError:
+        raise ApiError("Reset session expired. Ask IT for a new code", 400)
+    except (jwt.InvalidTokenError, ValueError, KeyError, TypeError):
+        raise ApiError(invalid, 400)
+
+    if not user or not user.is_active or payload.get("pwd") != user.password_hash[-12:]:
+        raise ApiError(invalid, 400)
+
+    user.set_password(data["new_password"])
+    user.must_change_password = False
+    user.clear_recovery_code()
+    log_action(user, "recover_password", "user", user.id)
+    db.session.commit()
+    return jsonify(message="Password updated. You can now log in.")

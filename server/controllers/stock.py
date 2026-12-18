@@ -19,8 +19,8 @@ from utils.validators import parse_body, parse_query
 
 bp = Blueprint("stock", __name__, url_prefix="/api/stock")
 
-STOCK_EDITORS = (Role.GENERAL_MANAGER, Role.STOCK_MANAGER)
-STOCK_VIEWERS = (Role.GENERAL_MANAGER, Role.STOCK_MANAGER, Role.SUPERVISOR)
+STOCK_EDITORS = (Role.GENERAL_MANAGER, Role.STORE_MANAGER)
+STOCK_VIEWERS = (Role.GENERAL_MANAGER, Role.STORE_MANAGER, Role.SUPERVISOR)
 
 
 @bp.post("/receive")

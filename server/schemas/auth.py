@@ -63,7 +63,7 @@ class SetNewPasswordSchema(Schema):
 class RegisterEmployeeSchema(Schema):
     name = Name(required=True)
     username = Username(required=True)
-    role = role_field(required=True)
+    role = fields.String(required=True, validate=validate.OneOf(ALL_ROLES))
     email = fields.Email(allow_none=True)
     password = Password()          # optional: a temporary one is generated if missing
 
@@ -72,7 +72,7 @@ class ChangeDetailsSchema(Schema):
     name = Name()
     username = Username()
     email = fields.Email(allow_none=True)
-    role = role_field()
+    role = fields.String(validate=validate.OneOf(ALL_ROLES))
 
 
 #  output schema
