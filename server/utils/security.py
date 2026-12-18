@@ -8,6 +8,10 @@ from models import User
 from utils.errors import ApiError
 
 
+def _encode(payload):
+    return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
+
+
 def create_token(user):
     now = datetime.now(timezone.utc)
     payload = {
@@ -16,7 +20,26 @@ def create_token(user):
         "iat": now,
         "exp": now + timedelta(hours=current_app.config["JWT_EXPIRES_HOURS"]),
     }
-    return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
+    return _encode(payload)
+
+
+def create_reset_token(user):
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user.id),
+        "pwd": user.password_hash[-12:],
+        "purpose": "password_reset",
+        "iat": now,
+        "exp": now + timedelta(minutes=10),
+    }
+    return _encode(payload)
+
+
+def decode_reset_token(token):
+    payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=["HS256"])
+    if payload.get("purpose") != "password_reset":
+        raise jwt.InvalidTokenError("Invalid reset token")
+    return payload
 
 
 def load_current_user():

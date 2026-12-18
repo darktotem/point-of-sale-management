@@ -27,34 +27,34 @@ def create_app(config_object=Config):
     app.config.from_object(config_object)
     app.json = AppJSONProvider(app)
 
-@app.route
-def add_cors_headers(response):
-    origin = request.headers.get("Origin")
-    allowed_origins = app.config["CORS_ORIGINS"]
-
-    if origin and origin in allowed_origins:
-        response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Vary"] = "Origin"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-        response.headers["Access-Control-Max-Age"] = "600"
-        response.headers["Access-Control-Allow-Credentials"] = "true"
-
-    return response
-
-@app.before_request
-def handle_cors_preflight():
-    if request.method == "OPTIONS":
+    @app.after_request
+    def add_cors_headers(response):
         origin = request.headers.get("Origin")
-        if origin and origin in app.config["CORS_ORIGINS"]:
-            response = jsonify({"status": "ok"})
+        allowed_origins = app.config["CORS_ORIGINS"]
+
+        if origin and origin in allowed_origins:
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Vary"] = "Origin"
             response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
             response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
             response.headers["Access-Control-Max-Age"] = "600"
             response.headers["Access-Control-Allow-Credentials"] = "true"
-            return response, 200
+
+        return response
+
+    @app.before_request
+    def handle_cors_preflight():
+        if request.method == "OPTIONS":
+            origin = request.headers.get("Origin")
+            if origin and origin in app.config["CORS_ORIGINS"]:
+                response = jsonify({"status": "ok"})
+                response.headers["Access-Control-Allow-Origin"] = origin
+                response.headers["Vary"] = "Origin"
+                response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+                response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+                response.headers["Access-Control-Max-Age"] = "600"
+                response.headers["Access-Control-Allow-Credentials"] = "true"
+                return response, 200
 
 
 

@@ -18,7 +18,7 @@ from utils.validators import parse_body, parse_query
 
 bp = Blueprint("products", __name__, url_prefix="/api")
 
-EDITORS = (Role.GENERAL_MANAGER, Role.STOCK_MANAGER)
+EDITORS = (Role.GENERAL_MANAGER, Role.STORE_MANAGER)
 PRICE_FIELDS = ("price", "cost_price")
 
 
