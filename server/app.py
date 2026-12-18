@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from flask import Flask, jsonify
+from flask import Flask, app, jsonify, request
 from flask.json.provider import DefaultJSONProvider
 from flask_cors import CORS
 
@@ -27,6 +27,37 @@ def create_app(config_object=Config):
     app.config.from_object(config_object)
     app.json = AppJSONProvider(app)
 
+@app.route
+def add_cors_headers(response):
+    origin = request.headers.get("Origin")
+    allowed_origins = app.config["CORS_ORIGINS"]
+
+    if origin and origin in allowed_origins:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Vary"] = "Origin"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+        response.headers["Access-Control-Max-Age"] = "600"
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+
+    return response
+
+@app.before_request
+def handle_cors_preflight():
+    if request.method == "OPTIONS":
+        origin = request.headers.get("Origin")
+        if origin and origin in app.config["CORS_ORIGINS"]:
+            response = jsonify({"status": "ok"})
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Vary"] = "Origin"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+            response.headers["Access-Control-Max-Age"] = "600"
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            return response, 200
+
+
+
     if app.config["SECRET_KEY"] == DEV_SECRET and not (app.debug or app.testing):
         raise RuntimeError("Set SECRET_KEY in your environment (.env locally, dashboard vars on Render).")
 
@@ -43,6 +74,8 @@ def create_app(config_object=Config):
     from controllers.report import bp as report_bp
     from controllers.sales import bp as sale_bp
     from controllers.stock import bp as stock_bp
+
+
 
     for blueprint in (auth_bp, admin_bp, product_bp, stock_bp, sale_bp, report_bp):
         app.register_blueprint(blueprint)
