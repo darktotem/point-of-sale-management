@@ -18,3 +18,8 @@ export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   return dateTime.format(new Date(value))
 }
+
+/** Today's date as YYYY-MM-DD in the browser's local time (for date inputs). */
+export function todayISO(): string {
+  return new Date().toLocaleDateString('en-CA')
+}
