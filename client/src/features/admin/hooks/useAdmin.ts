@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { adminApi, type BranchInput, type UserInput, type UserUpdate } from '@/api/admin'
+import { adminApi, type BranchInput, type UserInput, type UserUpdate } from '@/api/admin.api'
 
 export function useBranches() {
   return useQuery({ queryKey: ['branches'], queryFn: adminApi.listBranches })

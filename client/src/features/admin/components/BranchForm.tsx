@@ -7,9 +7,11 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
 import { errorMessage } from '@/lib/errors'
 import { useSaveBranch } from '../hooks/useAdmin'
+import { useToast } from '@/components/ui/toast-context'
 
 export function BranchForm({ branch, onDone }: { branch: Branch | null; onDone: () => void }) {
   const save = useSaveBranch()
+  const toast = useToast()
   const [name, setName] = useState(branch?.name ?? '')
   const [location, setLocation] = useState(branch?.location ?? '')
   const [isActive, setIsActive] = useState(branch?.is_active ?? true)
@@ -18,7 +20,12 @@ export function BranchForm({ branch, onDone }: { branch: Branch | null; onDone: 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const input = { name: name.trim(), location: location.trim() || null, ...(branch ? { is_active: isActive } : {}) }
-    save.mutate({ id: branch?.id, input }, { onSuccess: onDone })
+    save.mutate({ id: branch?.id, input }, {
+      onSuccess: () => {
+        toast.success('Branch saved')
+        onDone()
+      },
+    })
   }
 
   return (

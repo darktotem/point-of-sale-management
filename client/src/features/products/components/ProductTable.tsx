@@ -1,6 +1,5 @@
 import type { Product } from '@/api/types'
 import { Money } from '@/components/common/Money'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Table, type Column } from '@/components/ui/Table'
 import { toCents } from '@/lib/money'
@@ -12,7 +11,7 @@ export function ProductTable({ products, onEdit }: { products: Product[]; onEdit
       header: 'Product',
       cell: (p) => (
         <>
-          {p.name} {!p.is_active && <Badge>Inactive</Badge>}
+          {p.name} {!p.is_active && <span className="muted-inline">(inactive)</span>}
         </>
       ),
     },
@@ -23,7 +22,7 @@ export function ProductTable({ products, onEdit }: { products: Product[]; onEdit
       key: 'price',
       header: 'Price',
       align: 'right',
-      cell: (p) => (toCents(p.price) > 0 ? <Money value={p.price} /> : <Badge tone="orange">Not set</Badge>),
+      cell: (p) => (toCents(p.price) > 0 ? <Money value={p.price} /> : <span className="muted-inline">Not set</span>),
     },
     {
       key: 'actions',

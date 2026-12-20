@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { productsApi, type ProductInput } from '@/api/products'
+import { productsApi, type ProductInput } from '@/api/products.api'
 
 type ListParams = Parameters<typeof productsApi.listProducts>[0]
 

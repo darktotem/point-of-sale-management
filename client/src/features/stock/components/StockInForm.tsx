@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { adminApi } from '@/api/admin'
+import { adminApi } from '@/api/admin.api'
 import { ApiError, fieldErrors } from '@/api/client'
-import { productsApi } from '@/api/products'
+import { productsApi } from '@/api/products.api'
 import type { Batch, Product } from '@/api/types'
 import { Money } from '@/components/common/Money'
 import { Alert } from '@/components/ui/Alert'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -22,12 +21,14 @@ import { ROLE } from '@/lib/roles'
 import { useProductSearch } from '../hooks/useProductSearch'
 import { useReceiveStock } from '../hooks/useReceiveStock'
 import { QuickProductForm } from './QuickProductForm'
+import { useToast } from '@/components/ui/toast-context'
 
 export function StockInForm({ onReceived }: { onReceived: (batch: Batch) => void }) {
   const { user } = useAuth()
   const { branchId } = useBranchScope()
   const isGM = user?.role === ROLE.GM
   const receive = useReceiveStock()
+  const toast = useToast()
 
   const [query, setQuery] = useState('')
   const [lookupError, setLookupError] = useState('')
@@ -104,6 +105,7 @@ export function StockInForm({ onReceived }: { onReceived: (batch: Batch) => void
       },
       {
         onSuccess: (batch) => {
+          toast.success(`Received ${batch.quantity} × ${batch.product_name}`)
           onReceived(batch)
           reset()
         },
@@ -188,7 +190,7 @@ export function StockInForm({ onReceived }: { onReceived: (batch: Batch) => void
             </p>
           </div>
           <div className="actions">
-            {priced ? <Money value={selected.price} /> : <Badge tone="orange">No price yet</Badge>}
+            {priced ? <Money value={selected.price} /> : <span className="muted-inline">No price yet</span>}
             <Button variant="secondary" onClick={reset}>
               Change product
             </Button>
@@ -204,6 +206,7 @@ export function StockInForm({ onReceived }: { onReceived: (batch: Batch) => void
             autoFocus
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
+            validate={(v) => (Number.isInteger(Number(v)) && Number(v) >= 1 ? null : 'Enter a whole number, 1 or more')}
             error={errors.quantity}
           />
           {selected.track_expiry ? (

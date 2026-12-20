@@ -3,11 +3,12 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
 import { Alert } from '@/components/ui/Alert'
 import { Card } from '@/components/ui/Card'
+import { Flash } from '@/components/ui/Flash'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Spinner } from '@/components/ui/Spinner'
 import { Table, type Column } from '@/components/ui/Table'
 import type { StockLevel } from '@/api/types'
-import { useBranchNames } from '@/hooks/useBranchName'
+import { useBranchNames } from '@/hooks/useBranchNames'
 import { useBranchScope } from '@/hooks/useBranchScope'
 import { errorMessage } from '@/lib/errors'
 import { StockTabs } from './components/StockTabs'
@@ -26,7 +27,7 @@ export function StockPage() {
     { key: 'product', header: 'Product', cell: (r) => r.product_name },
     { key: 'barcode', header: 'Barcode', cell: (r) => r.barcode ?? '—' },
     ...(showBranch ? [{ key: 'branch', header: 'Branch', cell: (r: StockLevel) => branchNames.get(r.branch_id ?? 0) ?? '—' }] : []),
-    { key: 'qty', header: 'Units', align: 'right', cell: (r) => r.quantity },
+    { key: 'qty', header: 'Units', align: 'right', cell: (r) => <Flash value={r.quantity}>{r.quantity}</Flash> },
   ]
 
   return (

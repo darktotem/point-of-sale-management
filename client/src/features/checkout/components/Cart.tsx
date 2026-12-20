@@ -1,4 +1,6 @@
-import { Money } from '@/components/common/Money'
+import { Trash2 } from 'lucide-react'
+import { Odometer } from '@/components/ui/Odometer'
+import { formatMoney } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { fromCents } from '@/lib/money'
@@ -13,7 +15,7 @@ export function Cart({ cart }: { cart: ReturnType<typeof useCart> }) {
           <h2>Cart ({cart.itemCount})</h2>
           {cart.lines.length > 0 && (
             <Button variant="ghost" className="btn-small" onClick={cart.clear}>
-              Clear
+              <Trash2 className="icon" /> Clear
             </Button>
           )}
         </div>
@@ -33,7 +35,7 @@ export function Cart({ cart }: { cart: ReturnType<typeof useCart> }) {
         )}
         <div className="total-row">
           <span>Total</span>
-          <Money value={fromCents(cart.totalCents)} />
+          <Odometer value={formatMoney(fromCents(cart.totalCents))} />
         </div>
       </div>
     </Card>

@@ -5,12 +5,14 @@ import { CategoryPicker } from '@/components/common/CategoryPicker'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { FormSection } from '@/components/ui/FormSection'
 import { Input } from '@/components/ui/Input'
 import { errorMessage } from '@/lib/errors'
 import { fromCents, parseAmount, toCents } from '@/lib/money'
 import { ROLE } from '@/lib/roles'
 import { useAuth } from '@/features/auth/useAuth'
 import { useSaveProduct } from '../hooks/useProducts'
+import { useToast } from '@/components/ui/toast-context'
 
 interface ProductFormProps {
   product: Product | null // null = new product
@@ -25,6 +27,7 @@ export function ProductForm({ product, onDone }: ProductFormProps) {
   const { user } = useAuth()
   const isGM = user?.role === ROLE.GM
   const save = useSaveProduct()
+  const toast = useToast()
 
   const [name, setName] = useState(product?.name ?? '')
   const [barcode, setBarcode] = useState(product?.barcode ?? '')
@@ -56,18 +59,29 @@ export function ProductForm({ product, onDone }: ProductFormProps) {
       if (product) input.is_active = isActive
     }
 
-    save.mutate({ id: product?.id, input }, { onSuccess: onDone })
+    save.mutate(
+      { id: product?.id, input },
+      {
+        onSuccess: () => {
+          toast.success(product ? 'Product updated' : 'Product added')
+          onDone()
+        },
+      },
+    )
   }
 
   const errors = fieldErrors(save.error)
 
   return (
     <form className="form" onSubmit={handleSubmit}>
+      <FormSection title="Product">
       <Input label="Product name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} error={errors.name} autoFocus />
       <div className="form-row">
         <Input label="Barcode (optional)" value={barcode} onChange={(e) => setBarcode(e.target.value)} maxLength={64} error={errors.barcode} />
         <CategoryPicker value={categoryId} onChange={setCategoryId} error={errors.category_id} />
       </div>
+      </FormSection>
+      <FormSection title="Pricing">
       {isGM ? (
         <div className="form-row">
           <Input
@@ -77,14 +91,24 @@ export function ProductForm({ product, onDone }: ProductFormProps) {
             onChange={(e) => setPrice(e.target.value)}
             error={priceError}
             placeholder="Set before it can be sold"
+            validate={(v) => (parseAmount(v) === null ? 'Enter an amount like 60 or 60.50' : null)}
           />
-          <Input label="Buying price (KSh, optional)" inputMode="decimal" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} />
+          <Input
+            label="Buying price (KSh, optional)"
+            inputMode="decimal"
+            value={costPrice}
+            onChange={(e) => setCostPrice(e.target.value)}
+            validate={(v) => (parseAmount(v) === null ? 'Enter an amount like 40 or 40.50' : null)}
+          />
         </div>
       ) : (
         <p className="text-sm muted">Only the general manager sets prices. A product can't be sold until it has one.</p>
       )}
+      </FormSection>
+      <FormSection title="Options">
       <Checkbox label="Has an expiry date (bread, milk, …)" checked={trackExpiry} onChange={(e) => setTrackExpiry(e.target.checked)} />
       {isGM && product && <Checkbox label="Active (untick to stop selling it)" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />}
+      </FormSection>
       {save.error && <Alert>{errorMessage(save.error)}</Alert>}
       <div className="actions">
         <Button variant="secondary" onClick={onDone}>

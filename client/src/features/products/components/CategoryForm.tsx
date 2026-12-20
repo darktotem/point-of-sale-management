@@ -5,15 +5,22 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { errorMessage } from '@/lib/errors'
 import { useCreateCategory } from '../hooks/useCategories'
+import { useToast } from '@/components/ui/toast-context'
 
 export function CategoryForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('')
   const [parentId, setParentId] = useState<number | null>(null)
   const mutation = useCreateCategory()
+  const toast = useToast()
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    mutation.mutate({ name: name.trim(), parent_id: parentId }, { onSuccess: onDone })
+    mutation.mutate({ name: name.trim(), parent_id: parentId }, {
+      onSuccess: () => {
+        toast.success('Category added')
+        onDone()
+      },
+    })
   }
 
   return (

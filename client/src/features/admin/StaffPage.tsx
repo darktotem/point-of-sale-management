@@ -1,9 +1,9 @@
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import type { User } from '@/api/types'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
 import { Alert } from '@/components/ui/Alert'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Modal } from '@/components/ui/Modal'
@@ -24,7 +24,7 @@ export function StaffPage() {
     { key: 'email', header: 'Email', cell: (u) => u.email },
     { key: 'role', header: 'Role', cell: (u) => ROLE_LABELS[u.role] },
     { key: 'branch', header: 'Branch', cell: (u) => u.branch_name ?? 'All branches' },
-    { key: 'status', header: 'Status', cell: (u) => <Badge tone={u.is_active ? 'green' : 'neutral'}>{u.is_active ? 'Active' : 'Inactive'}</Badge> },
+    { key: 'status', header: 'Status', cell: (u) => (u.is_active ? 'Active' : <span className="muted-inline">Inactive</span>) },
     {
       key: 'edit',
       header: '',
@@ -40,7 +40,9 @@ export function StaffPage() {
   return (
     <div className="stack">
       <PageHeader title="Staff">
-        <Button onClick={() => setEditing('new')}>Add staff</Button>
+        <Button onClick={() => setEditing('new')}>
+          <Plus className="icon" /> Add staff
+        </Button>
       </PageHeader>
       {error && <Alert>{errorMessage(error)}</Alert>}
       {isPending ? (

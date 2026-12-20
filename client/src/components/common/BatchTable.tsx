@@ -16,6 +16,10 @@ export function BatchTable({ batches, branchNames, onWriteOff, onEditExpiry }: B
     { key: 'product', header: 'Product', cell: (b) => b.product_name },
     ...(branchNames ? [{ key: 'branch', header: 'Branch', cell: (b: Batch) => branchNames.get(b.branch_id) ?? b.branch_id }] : []),
     { key: 'qty', header: 'In stock', align: 'right', cell: (b) => `${b.quantity} of ${b.initial_quantity}` },
+    { key: 'expiry', header: 'Expiry date', cell: (b) => formatDate(b.expiry_date) },
+    { key: 'tier', header: 'Time left', cell: (b) => <ExpiryBadge tier={b.tier} days={b.days_to_expiry} /> },
+    ...(onWriteOff
+      ? [
     {
       key: 'expiry',
       header: 'Expiry date',

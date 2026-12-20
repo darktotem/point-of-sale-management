@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { Button } from './Button'
 
 interface ModalProps {
@@ -26,7 +27,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
           <header className="modal-header">
             <h2>{title}</h2>
             <Button variant="ghost" className="btn-small" onClick={onClose} aria-label="Close">
-              ✕
+              <X className="icon" />
             </Button>
           </header>
           <div className="modal-body">{children}</div>

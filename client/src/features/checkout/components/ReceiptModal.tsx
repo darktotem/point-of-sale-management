@@ -1,3 +1,4 @@
+import { Printer } from 'lucide-react'
 import type { Sale } from '@/api/types'
 import { Money } from '@/components/common/Money'
 import { Button } from '@/components/ui/Button'
@@ -13,7 +14,7 @@ export function ReceiptModal({ sale, onClose }: ReceiptModalProps) {
   return (
     <Modal open={sale !== null} onClose={onClose} title="Sale complete">
       {sale && (
-        <div className="receipt">
+        <div className="receipt reveal-slow">
           <div>
             <strong>Receipt #{sale.id}</strong>
             <div className="text-sm muted">
@@ -44,9 +45,11 @@ export function ReceiptModal({ sale, onClose }: ReceiptModalProps) {
           </div>
           <div className="actions no-print">
             <Button variant="secondary" onClick={() => window.print()}>
-              Print
+              <Printer className="icon" /> Print
             </Button>
-            <Button onClick={onClose}>New sale</Button>
+            <Button className="btn-lg" onClick={onClose}>
+              New sale
+            </Button>
           </div>
         </div>
       )}

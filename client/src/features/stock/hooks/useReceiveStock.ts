@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { stockApi } from '@/api/stock'
+import { stockApi } from '@/api/stock.api'
 
 export function useReceiveStock() {
   const queryClient = useQueryClient()
