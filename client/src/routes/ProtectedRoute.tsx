@@ -6,6 +6,7 @@ import { homePathFor } from '@/lib/navigation'
 import { PATHS } from './paths'
 
 interface ProtectedRouteProps {
+  /** Roles allowed here. Omit to allow any logged-in user. */
   allow?: readonly Role[]
 }
 

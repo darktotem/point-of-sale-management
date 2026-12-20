@@ -17,10 +17,10 @@ from utils.errors import ApiError
 from utils.security import create_reset_token, create_token, decode_reset_token
 from utils.validators import parse_body
 
-bp = Blueprint("auth", __name__, url_prefix="/api/auth")
+auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 
-@bp.post("/login")
+@auth_bp.post("/login")
 def login():
     data = parse_body(LoginSchema())
     user = User.query.filter_by(email=data["email"]).first()
@@ -31,12 +31,12 @@ def login():
 
     return {"token": create_token(user), "user": user.to_dict()}
 
-@bp.get("/me")
+@auth_bp.get("/me")
 @login_required
 def me():
     return jsonify(UserOutSchema().dump(current_user()))
 
-@bp.patch("/change_password")
+@auth_bp.patch("/change_password")
 @login_required
 def change_password():
     data = parse_body(ChangePasswordSchema())
@@ -60,7 +60,7 @@ def change_password():
         "user": UserOutSchema().dump(user),
     })
 
-@bp.post("/totp/setup")
+@auth_bp.post("/totp/setup")
 @roles_required(Role.SUPERVISOR, Role.GENERAL_MANAGER)
 def totp_setup():
     """One-time: creates the secret and returns the link for an authenticator app.
@@ -75,7 +75,7 @@ def totp_setup():
     uri = totp.provisioning_uri(user.totp_secret, user.email, current_app.config["TOTP_ISSUER"])
     return jsonify(secret=user.totp_secret, otpauth_uri=uri), 201
 
-@bp.post("/verify_recovery_code")
+@auth_bp.post("/verify_recovery_code")
 def verify_recovery_code():
     data = parse_body(VerifyRecoveryCodeSchema())
     generic = "Invalid or expired recovery code"
@@ -92,7 +92,7 @@ def verify_recovery_code():
     return jsonify(reset_token=create_reset_token(user), expires_in_minutes=10)
 
 
-@bp.post("/set_new_password")
+@auth_bp.post("/set_new_password")
 def set_new_password():
     data = parse_body(SetNewPasswordSchema())
     if data["new_password"] != data["confirm_password"]:

@@ -1,10 +1,26 @@
-const TOKEN_KEY = 'pos_auth_token'
+import { STORAGE_KEYS } from '@/lib/constants'
 
-export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY)
-}
-
-export function setStoredToken(token: string | null) {
-  if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
+// Storage can throw (private windows, blocked site data), so every call is guarded.
+export const tokenStorage = {
+  get(): string | null {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.token)
+    } catch {
+      return null
+    }
+  },
+  set(token: string) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.token, token)
+    } catch {
+      /* session just won't survive a refresh */
+    }
+  },
+  clear() {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.token)
+    } catch {
+      /* nothing to clear */
+    }
+  },
 }

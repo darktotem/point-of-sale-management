@@ -1,53 +1,77 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { authApi } from '@/api/auth'
+import { useQueryClient } from '@tanstack/react-query'
 import { setAuthToken, setUnauthorizedHandler } from '@/api/client'
+import { authApi } from '@/api/auth'
 import type { User } from '@/api/types'
-import { AuthContext } from './useAuth'
-import { getStoredToken, setStoredToken } from './tokenStorage'
+import { tokenStorage } from './tokenStorage'
+import { AuthContext, type AuthStatus } from './useAuth'
+
+function forgetStoredSession() {
+  tokenStorage.clear()
+  setAuthToken(null)
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
-  const [status, setStatus] = useState<'loading' | 'authenticated' | 'anonymous'>(() =>
-    getStoredToken() ? 'loading' : 'anonymous',
-  )
+  // If a token is saved we must check it with the server before showing anything.
+  const [status, setStatus] = useState<AuthStatus>(() => (tokenStorage.get() ? 'loading' : 'anonymous'))
 
-  const logout = () => {
-    setStoredToken(null)
-    setAuthToken(null)
+  // Restore the session after a page refresh.
+  useEffect(() => {
+    const token = tokenStorage.get()
+    if (!token) return
+
+    setAuthToken(token)
+    let cancelled = false
+    authApi
+      .me()
+      .then((me) => {
+        if (cancelled) return
+        setUser(me)
+        setStatus('authenticated')
+      })
+      .catch(() => {
+        if (cancelled) return
+        forgetStoredSession()
+        setStatus('anonymous')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // If the server later rejects the token (expired, user deactivated), sign out.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      forgetStoredSession()
+      queryClient.clear()
+      setUser(null)
+      setStatus('anonymous')
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [queryClient])
+
+  async function login(email: string, password: string) {
+    const { token, user: loggedIn } = await authApi.login(email, password)
+    queryClient.clear() // never show the previous person's cached data
+    tokenStorage.set(token)
+    setAuthToken(token)
+    setUser(loggedIn)
+    setStatus('authenticated')
+    return loggedIn
+  }
+
+  function logout() {
+    forgetStoredSession()
+    queryClient.clear()
     setUser(null)
     setStatus('anonymous')
   }
 
-  useEffect(() => {
-    setUnauthorizedHandler(logout)
-    const token = getStoredToken()
-    if (!token) {
-      return
-    }
-
-    setAuthToken(token)
-    authApi.me()
-      .then((currentUser) => {
-        setUser(currentUser)
-        setStatus('authenticated')
-      })
-      .catch(logout)
-
-    return () => setUnauthorizedHandler(null)
-  }, [])
-
-  const login = async (email: string, password: string) => {
-    const result = await authApi.login(email, password)
-    setStoredToken(result.token)
-    setAuthToken(result.token)
-    setUser(result.user)
-    setStatus('authenticated')
-    return result.user
+  async function refresh() {
+    setUser(await authApi.me())
   }
 
-  return (
-    <AuthContext.Provider value={{ user, status, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  )
+  return <AuthContext value={{ user, status, login, logout, refresh }}>{children}</AuthContext>
 }
