@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Alert } from '@/components/ui/Alert'
 import { Card } from '@/components/ui/Card'
 import { Table, type Column } from '@/components/ui/Table'
-import { useBranchNames } from '@/hooks/useBranchNames'
+import { useBranchNames } from '@/hooks/useBranchName'
 import { formatDate } from '@/lib/format'
 import { StockInForm } from './components/StockInForm'
 

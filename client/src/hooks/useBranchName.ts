@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { adminApi } from '@/api/admin'
+import { adminApi } from '@/api/admin.api'
 import { useAuth } from '@/features/auth/useAuth'
 import { ROLE } from '@/lib/roles'
 
