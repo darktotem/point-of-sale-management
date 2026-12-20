@@ -457,8 +457,7 @@ All routes start with `/api` and need `Authorization: Bearer <token>` except log
 - Offline selling with a queue that syncs later.
 
 ## Repository diagram
-
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/darktotem/point-of-sale-management?utm_source=readme&utm_medium=badge)
+[![Architecture diagram of darktotem/point-of-sale-management](https://gitdiagram.com/darktotem/point-of-sale-management/diagram.png)](https://gitdiagram.com/darktotem/point-of-sale-management?utm_source=readme&utm_medium=picture)
 
 `https://github.com/<your-username>/<repo>`
 
