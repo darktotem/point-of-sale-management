@@ -458,7 +458,7 @@ All routes start with `/api` and need `Authorization: Bearer <token>` except log
 
 ## Repository diagram
 
-[GitDiagram](https://gitdiagram.com) builds an interactive diagram from a public GitHub repository. For this repo, change the address
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/darktotem/point-of-sale-management?utm_source=readme&utm_medium=badge)
 
 `https://github.com/<your-username>/<repo>`
 
