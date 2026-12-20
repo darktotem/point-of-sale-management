@@ -1,7 +1,7 @@
 # Secrets & environment files (anywhere in repo)
 .env
 .env.*
-!.env.examples
+
 
 # Python / Flask / Pipenv
 __pycache__/
