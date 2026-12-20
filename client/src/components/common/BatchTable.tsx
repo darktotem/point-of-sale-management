@@ -1,83 +1,36 @@
-import { useState, type FormEvent } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { stockApi } from '@/api/stock.api'
 import type { Batch } from '@/api/types'
-import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Modal } from '@/components/ui/Modal'
-import { Select } from '@/components/ui/Select'
-import { errorMessage } from '@/lib/errors'
+import { Table, type Column } from '@/components/ui/Table'
+import { formatDate } from '@/lib/format'
+import { ExpiryBadge } from './ExpiryBadge'
 
-interface WriteOffDialogProps {
-  batch: Batch | null
-  onClose: () => void
+interface BatchTableProps {
+  batches: Batch[]
+  branchNames?: Map<number, string> // pass to show a Branch column
+  onWriteOff?: (batch: Batch) => void // pass to show the Write off button
 }
 
-export function WriteOffDialog({ batch, onClose }: WriteOffDialogProps) {
-  return (
-    <Modal open={batch !== null} onClose={onClose} title="Write off stock">
-      {batch && <WriteOffForm key={batch.id} batch={batch} onClose={onClose} />}
-    </Modal>
-  )
-}
-
-function WriteOffForm({ batch, onClose }: { batch: Batch; onClose: () => void }) {
-  const queryClient = useQueryClient()
-  const [quantity, setQuantity] = useState(String(batch.quantity))
-  const [kind, setKind] = useState<'expired' | 'damaged'>(batch.tier === 'red' ? 'expired' : 'damaged')
-  const [reason, setReason] = useState('')
-
-  const mutation = useMutation({
-    mutationFn: stockApi.writeOff,
-    onSuccess: async () => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['stock'] }), queryClient.invalidateQueries({ queryKey: ['reports'] })])
-      onClose()
-    },
-  })
-
-  const units = Number(quantity)
-  const valid = Number.isInteger(units) && units >= 1 && units <= batch.quantity
-
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    mutation.mutate({ batch_id: batch.id, quantity: units, kind, reason: reason.trim() || undefined })
-  }
-
-  return (
-    <form className="form" onSubmit={handleSubmit}>
-      <p>
-        <strong>{batch.product_name}</strong>
-        <br />
-        <span className="muted">
-          {batch.quantity} in this batch{batch.expiry_date ? `, expires ${batch.expiry_date}` : ''}
-        </span>
-      </p>
-      <div className="form-row">
-        <Input
-          label="Quantity to remove"
-          type="number"
-          min={1}
-          max={batch.quantity}
-          value={quantity}
-          onChange={(event) => setQuantity(event.target.value)}
-          error={valid ? undefined : `Enter a number from 1 to ${batch.quantity}`}
-        />
-        <Select label="Why" value={kind} onChange={(event) => setKind(event.target.value as 'expired' | 'damaged')}>
-          <option value="expired">Expired</option>
-          <option value="damaged">Damaged</option>
-        </Select>
-      </div>
-      <Input label="Note (optional)" value={reason} maxLength={255} onChange={(event) => setReason(event.target.value)} />
-      {mutation.error && <Alert>{errorMessage(mutation.error)}</Alert>}
-      <div className="actions">
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" variant="danger" loading={mutation.isPending} disabled={!valid}>
-          Write off
-        </Button>
-      </div>
-    </form>
-  )
+export function BatchTable({ batches, branchNames, onWriteOff }: BatchTableProps) {
+  const columns: Column<Batch>[] = [
+    { key: 'product', header: 'Product', cell: (b) => b.product_name },
+    ...(branchNames ? [{ key: 'branch', header: 'Branch', cell: (b: Batch) => branchNames.get(b.branch_id) ?? b.branch_id }] : []),
+    { key: 'qty', header: 'In stock', align: 'right', cell: (b) => `${b.quantity} of ${b.initial_quantity}` },
+    { key: 'expiry', header: 'Expiry date', cell: (b) => formatDate(b.expiry_date) },
+    { key: 'tier', header: 'Time left', cell: (b) => <ExpiryBadge tier={b.tier} days={b.days_to_expiry} /> },
+    ...(onWriteOff
+      ? [
+          {
+            key: 'actions',
+            header: '',
+            align: 'right' as const,
+            cell: (b: Batch) => (
+              <Button variant="secondary" className="btn-small" onClick={() => onWriteOff(b)}>
+                Write off
+              </Button>
+            ),
+          },
+        ]
+      : []),
+  ]
+  return <Table columns={columns} rows={batches} rowKey={(b) => b.id} empty="No batches." />
 }

@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { AppShell } from '@/components/layout/AppShell'
 import { AdminBranchesPage } from '@/features/admin/BranchesPage'
 import { StaffPage } from '@/features/admin/StaffPage'
+import { AccountPage } from '@/features/auth/AccountPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { useAuth } from '@/features/auth/useAuth'
 import { CheckoutPage } from '@/features/checkout/CheckoutPage'
@@ -11,7 +12,8 @@ import { ProductsPage } from '@/features/products/ProductsPage'
 import { DashboardPage } from '@/features/reports/DashboardPage'
 import { SalesPage } from '@/features/sales/SalesPage'
 import { MovementsPage } from '@/features/stock/MovementsPage'
-import { StockInPage } from '@/features/stock/StockinPage'
+import { BatchesPage } from '@/features/stock/BatchesPage'
+import { StockInPage } from '@/features/stock/StockInPage'
 import { StockPage } from '@/features/stock/StockPage'
 import { VoidRequestsPage } from '@/features/voids/VoidRequestsPage'
 import { ACCESS } from '@/lib/roles'
@@ -33,6 +35,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />
+          <Route path={PATHS.account} element={<AccountPage />} />
 
           {/* ...and each group below needs one of the listed roles */}
           <Route element={<ProtectedRoute allow={ACCESS.checkout} />}>
@@ -53,6 +56,7 @@ export function AppRoutes() {
 
           <Route element={<ProtectedRoute allow={ACCESS.stock} />}>
             <Route path={PATHS.stock} element={<StockPage />} />
+            <Route path={PATHS.batches} element={<BatchesPage />} />
             <Route path={PATHS.movements} element={<MovementsPage />} />
           </Route>
 

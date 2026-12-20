@@ -5,10 +5,12 @@ export const PATHS = {
   voids: '/voids',
   products: '/products',
   stock: '/stock',
+  batches: '/stock/batches',
   stockIn: '/stock/in',
   movements: '/stock/movements',
   expiry: '/expiry',
   reports: '/reports',
   staff: '/staff',
   branches: '/branches',
+  account: '/account',
 } as const
