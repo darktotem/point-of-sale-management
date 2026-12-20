@@ -11,6 +11,7 @@ from schemas.auth import (
     SetNewPasswordSchema,
     VerifyRecoveryCodeSchema,
 )
+from schemas.admin import UserOutSchema
 from utils.audit import log_action
 from utils.decorators import current_user, login_required, roles_required
 from utils.errors import ApiError
@@ -29,7 +30,7 @@ def login():
     if not user.is_active:
         return {"error": "Access denied. Contact GM"}, 403
 
-    return {"token": create_token(user), "user": user.to_dict()}
+    return {"token": create_token(user), "user": UserOutSchema().dump(user)}
 
 @auth_bp.get("/me")
 @login_required

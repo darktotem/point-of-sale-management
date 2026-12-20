@@ -55,6 +55,10 @@ class User(db.Model):
     organization = db.relationship("Organization", back_populates="users")
     branch = db.relationship("Branch", back_populates="users")
 
+    @property
+    def sees_all_branches(self):
+        return self.role == Role.GENERAL_MANAGER
+
     def set_password(self, raw):
         self.password_hash = bcrypt.generate_password_hash(raw).decode("utf-8")
 

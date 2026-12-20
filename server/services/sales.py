@@ -1,5 +1,5 @@
 """Checkout and the void workflow. Each public function is one transaction."""
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models import (
-    ApprovalMethod, Payment, PaymentMethod, PaymentStatus, Product, Sale, SaleItem,
-    SaleStatus, VoidRequest, VoidStatus,
+    ApprovalMethod, CashierShift, Payment, PaymentMethod, PaymentStatus, Product, Sale,
+    SaleItem, SaleStatus, VoidRequest, VoidStatus,
 )
 from services import stock_service
 from utils.audit import log_action
@@ -79,6 +79,72 @@ def create_sale(user, data):
         used = db.session.scalars(select(Payment.mpesa_code).where(Payment.mpesa_code.in_(codes))).all()
         if used:
             raise ApiError("Some M-Pesa codes were already used.", 422, {"mpesa_codes": used})
+
+    sold_at = to_utc(data["sold_at"]) if data.get("sold_at") else datetime.now(timezone.utc)
+    shift = db.session.scalar(
+        select(CashierShift).where(
+            CashierShift.cashier_id == user.id,
+            CashierShift.branch_id == branch_id,
+            CashierShift.opened_at <= sold_at,
+            (CashierShift.closed_at.is_(None) | (CashierShift.closed_at >= sold_at)),
+        )
+        .order_by(CashierShift.opened_at.desc())
+    )
+    sale = Sale(
+        client_sale_id=data["client_sale_id"],
+        branch_id=branch_id,
+        cashier_id=user.id,
+        shift_id=shift.id if shift else None,
+        total=total,
+        status=SaleStatus.COMPLETED,
+        sold_at=sold_at,
+    )
+    db.session.add(sale)
+    db.session.flush()
+
+    for product, quantity, line_total in lines:
+        db.session.add(
+            SaleItem(
+                sale_id=sale.id,
+                product_id=product.id,
+                product_name=product.name,
+                unit_price=product.price,
+                quantity=quantity,
+                line_total=line_total,
+            )
+        )
+        stock_service.deduct_fefo(user, branch_id, product, quantity, sale.id)
+
+    for payment in data["payments"]:
+        db.session.add(
+            Payment(
+                sale_id=sale.id,
+                method=payment["method"],
+                amount=payment["amount"],
+                status=PaymentStatus.CONFIRMED,
+                mpesa_code=payment.get("mpesa_code"),
+                mpesa_phone=payment.get("mpesa_phone"),
+            )
+        )
+
+    db.session.flush()
+    log_action(
+        user,
+        "sale_created",
+        "sale",
+        sale.id,
+        after={"total": str(total), "client_sale_id": sale.client_sale_id},
+        branch_id=branch_id,
+    )
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        existing = _existing_sale(user, data["client_sale_id"])
+        if existing is not None:
+            return existing, False
+        raise
+    return sale, True
 
 
 def request_void(user, sale, reason):

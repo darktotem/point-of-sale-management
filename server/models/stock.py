@@ -10,6 +10,9 @@ class MovementType:
     RETURNED = "returned"
     WRITE_OFF_EXPIRED = "write_off_expired"
     WRITE_OFF_DAMAGED = "write_off_damaged"
+    COUNT_ADJUSTMENT = "count_adjustment"
+    TRANSFER_OUT = "transfer_out"
+    TRANSFER_IN = "transfer_in"
 
 
 class StockBatch(TimestampMixin, db.Model):

@@ -10,7 +10,7 @@ from schemas.stock import (
     StockLevelOutSchema, StockLevelQuerySchema, WriteOffSchema,
 )
 from services import stock_service
-from services.expiry import annotate_tiers
+from services.expiry import annotate_tiers, tier_clause
 from utils.decorators import current_user, roles_required
 from utils.errors import ApiError
 from utils.pagination import page_response
@@ -116,14 +116,14 @@ def list_batches():
         stmt = stmt.where(StockBatch.product_id == q["product_id"])
     if not q["include_empty"]:
         stmt = stmt.where(StockBatch.quantity > 0)
-
-    batches = db.session.scalars(stmt.limit(q["per_page"] * q["page"])).all()
-    start = (q["page"] - 1) * q["per_page"]
-    rows = batches[start:start + q["per_page"]]
-    for batch in rows:
-        annotate_tiers([batch], user.organization)
+    if "tier" in q:
+        stmt = stmt.where(tier_clause(q["tier"], user.organization))
 
     total = db.session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
+    rows = db.session.scalars(
+        stmt.limit(q["per_page"]).offset((q["page"] - 1) * q["per_page"])
+    ).all()
+    annotate_tiers(rows, user.organization)
     return jsonify({
         "items": BatchOutSchema(many=True).dump(rows),
         "page": q["page"],
@@ -151,5 +151,7 @@ def list_movements():
         stmt = stmt.where(StockMovement.branch_id == branch_id)
     if "product_id" in q:
         stmt = stmt.where(StockMovement.product_id == q["product_id"])
+    if "movement_type" in q:
+        stmt = stmt.where(StockMovement.movement_type == q["movement_type"])
 
     return jsonify(page_response(stmt, MovementOutSchema(), q["page"], q["per_page"]))

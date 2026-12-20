@@ -26,6 +26,7 @@ class Sale(TimestampMixin, db.Model):
 
     branch_id = db.Column(db.Integer, db.ForeignKey("branches.id"), nullable=False, index=True)
     cashier_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    shift_id = db.Column(db.Integer, db.ForeignKey("cashier_shifts.id"), index=True)
 
     total = db.Column(db.Numeric(12, 2), nullable=False)
     status = db.Column(db.String(20), nullable=False, default=SaleStatus.COMPLETED, index=True)
@@ -35,6 +36,7 @@ class Sale(TimestampMixin, db.Model):
 
     branch = db.relationship("Branch", back_populates="sales")
     cashier = db.relationship("User")
+    shift = db.relationship("CashierShift", back_populates="sales")
     items = db.relationship("SaleItem", back_populates="sale", cascade="all, delete-orphan")
     payments = db.relationship("Payment", back_populates="sale", cascade="all, delete-orphan")
     void_requests = db.relationship("VoidRequest", back_populates="sale")
