@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import type { Branch } from '@/api/types'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Alert } from '@/components/ui/Alert'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Modal } from '@/components/ui/Modal'
@@ -19,7 +19,7 @@ export function AdminBranchesPage() {
   const columns: Column<Branch>[] = [
     { key: 'name', header: 'Name', cell: (b) => b.name },
     { key: 'location', header: 'Location', cell: (b) => b.location ?? '—' },
-    { key: 'status', header: 'Status', cell: (b) => <Badge tone={b.is_active ? 'green' : 'neutral'}>{b.is_active ? 'Active' : 'Inactive'}</Badge> },
+    { key: 'status', header: 'Status', cell: (b) => (b.is_active ? 'Active' : <span className="muted-inline">Inactive</span>) },
     {
       key: 'edit',
       header: '',
@@ -35,7 +35,9 @@ export function AdminBranchesPage() {
   return (
     <div className="stack">
       <PageHeader title="Branches">
-        <Button onClick={() => setEditing('new')}>Add branch</Button>
+        <Button onClick={() => setEditing('new')}>
+          <Plus className="icon" /> Add branch
+        </Button>
       </PageHeader>
       {error && <Alert>{errorMessage(error)}</Alert>}
       {isPending ? (

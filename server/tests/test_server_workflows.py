@@ -7,7 +7,7 @@ import pytest
 from app import create_app
 from config import TestConfig
 from extensions import db
-from models import Branch, Organization, Product, Role, User
+from models import AuditLog, Branch, Organization, Product, Role, User
 from utils.dates import local_today
 from utils.mpesa_client import MpesaClient
 
@@ -42,6 +42,15 @@ def shop():
             role=Role.CASHIER,
         )
         cashier.set_password("Password123!")
+        store_manager = User(
+            organization_id=organization.id,
+            branch_id=source.id,
+            name="Store Manager",
+            username="store-manager",
+            email="store-manager@example.test",
+            role=Role.STORE_MANAGER,
+        )
+        store_manager.set_password("Password123!")
         product = Product(
             organization_id=organization.id,
             name="Milk",
@@ -50,7 +59,7 @@ def shop():
             cost_price=Decimal("6.00"),
             track_expiry=True,
         )
-        db.session.add_all([manager, cashier, product])
+        db.session.add_all([manager, cashier, store_manager, product])
         db.session.commit()
         ids = {
             "source": source.id,
@@ -162,6 +171,55 @@ def test_customer_credit_limit_and_ledger(shop):
     assert client.get(
         f"/api/customers/{customer_id}/credit-entries", headers=manager_headers
     ).get_json()["total"] == 2
+
+
+def test_batch_expiry_edit_is_gm_only_audited_and_allows_expired_dates(shop):
+    app, ids = shop
+    client = app.test_client()
+    manager_headers = login(client, "manager@example.test")
+    store_manager_headers = login(client, "store-manager@example.test")
+    received_expiry = local_today() + timedelta(days=10)
+
+    received = client.post(
+        "/api/stock/receive",
+        headers=store_manager_headers,
+        json={
+            "product_id": ids["product"],
+            "quantity": 3,
+            "expiry_date": received_expiry.isoformat(),
+        },
+    )
+    assert received.status_code == 201
+    batch_id = received.get_json()["id"]
+    endpoint = f"/api/stock/batches/{batch_id}/expiry-date"
+    corrected_expiry = local_today() - timedelta(days=1)
+
+    forbidden = client.patch(
+        endpoint,
+        headers=store_manager_headers,
+        json={"expiry_date": corrected_expiry.isoformat()},
+    )
+    assert forbidden.status_code == 403
+
+    updated = client.patch(
+        endpoint,
+        headers=manager_headers,
+        json={"expiry_date": corrected_expiry.isoformat()},
+    )
+    assert updated.status_code == 200
+    assert updated.get_json()["expiry_date"] == corrected_expiry.isoformat()
+    assert updated.get_json()["tier"] == "red"
+
+    with app.app_context():
+        audit = db.session.scalar(
+            db.select(AuditLog).where(
+                AuditLog.action == "stock_batch_expiry_updated",
+                AuditLog.entity_id == batch_id,
+            )
+        )
+        assert audit is not None
+        assert audit.before == {"expiry_date": received_expiry.isoformat()}
+        assert audit.after == {"expiry_date": corrected_expiry.isoformat()}
 
 
 def test_count_transfer_shift_sync_and_void_workflows(shop):

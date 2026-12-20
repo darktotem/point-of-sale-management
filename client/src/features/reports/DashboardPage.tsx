@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Money } from '@/components/common/Money'
+import { SortableGrid } from '@/components/common/SortableGrid'
+import { Odometer } from '@/components/ui/Odometer'
+import { Flash } from '@/components/ui/Flash'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Alert } from '@/components/ui/Alert'
 import { Card } from '@/components/ui/Card'
@@ -11,7 +14,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { useBranchScope } from '@/hooks/useBranchScope'
 import { MOVEMENT_LABELS, TIER_LABELS } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
-import { todayISO } from '@/lib/format'
+import { formatMoney, todayISO } from '@/lib/format'
 import { ROLE } from '@/lib/roles'
 import { PATHS } from '@/routes/paths'
 import { useBranchComparison, useSummary } from './hooks/useReports'
@@ -55,33 +58,32 @@ export function DashboardPage() {
 
       {s && (
         <>
-          <div className="stats">
-            <Stat label="Net sales" note={`${s.sales.completed.count + s.sales.void_pending.count} sales`}>
-              <Money value={s.net_sales} />
-            </Stat>
-            <Stat label="Cash">
-              <Money value={s.payments.cash ?? '0'} />
-            </Stat>
-            <Stat label="M-Pesa">
-              <Money value={s.payments.mpesa ?? '0'} />
-            </Stat>
-            <Stat label="Voided" note={`${s.sales.voided.count} ${s.sales.voided.count === 1 ? 'sale' : 'sales'}`}>
-              <Money value={s.sales.voided.total} />
-            </Stat>
-            <Stat label="Stock on hand" note={<>Worth <Money value={s.stock_on_hand.value_at_cost} /> at cost</>}>
-              {s.stock_on_hand.units} units
-            </Stat>
-            <Stat label="Pending voids">
-              {s.pending_void_requests > 0 ? <Link to={PATHS.voids}>{s.pending_void_requests}</Link> : 0}
-            </Stat>
-          </div>
+          <SortableGrid
+            storageKey="pos.dashboard.cards"
+            items={[
+              { id: 'net', label: 'Net sales', node: <Stat label="Net sales" note={`${s.sales.completed.count + s.sales.void_pending.count} sales`}><Odometer value={formatMoney(s.net_sales)} /></Stat> },
+              { id: 'cash', label: 'Cash', node: <Stat label="Cash"><Odometer value={formatMoney(s.payments.cash ?? '0')} /></Stat> },
+              { id: 'mpesa', label: 'M-Pesa', node: <Stat label="M-Pesa"><Odometer value={formatMoney(s.payments.mpesa ?? '0')} /></Stat> },
+              { id: 'voided', label: 'Voided', node: <Stat label="Voided" note={`${s.sales.voided.count} ${s.sales.voided.count === 1 ? 'sale' : 'sales'}`}><Odometer value={formatMoney(s.sales.voided.total)} /></Stat> },
+              { id: 'stock', label: 'Stock on hand', node: <Stat label="Stock on hand" note={`Worth ${formatMoney(s.stock_on_hand.value_at_cost)} at cost`}><Odometer value={`${s.stock_on_hand.units} units`} /></Stat> },
+              {
+                id: 'pending',
+                label: 'Pending voids',
+                node: (
+                  <Stat label="Pending voids">
+                    {s.pending_void_requests > 0 ? <Link to={PATHS.voids}><Odometer value={String(s.pending_void_requests)} /></Link> : 0}
+                  </Stat>
+                ),
+              },
+            ]}
+          />
 
           <h2>Expiry</h2>
           <div className="stats">
             {(['yellow', 'orange', 'red'] as const).map((tier) => (
               <Link key={tier} to={PATHS.expiry} className={`stat stat-${tier}`}>
                 <div className="stat-label">{TIER_LABELS[tier]}</div>
-                <div className="stat-value">{s.expiry[tier].units} units</div>
+                <div className="stat-value"><Odometer value={`${s.expiry[tier].units} units`} /></div>
                 <div className="text-sm muted">{s.expiry[tier].batches} {s.expiry[tier].batches === 1 ? 'batch' : 'batches'}</div>
               </Link>
             ))}
@@ -92,7 +94,7 @@ export function DashboardPage() {
             <Table
               columns={[
                 { key: 'type', header: 'Type', cell: (r) => MOVEMENT_LABELS[r.type] ?? r.type },
-                { key: 'units', header: 'Units', align: 'right', cell: (r) => r.units },
+                { key: 'units', header: 'Units', align: 'right', cell: (r) => <Flash value={r.units}>{r.units}</Flash> },
               ]}
               rows={movementRows}
               rowKey={(r) => r.type}

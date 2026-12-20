@@ -3,11 +3,16 @@ interface SpinnerProps {
   fullPage?: boolean
 }
 
-export function Spinner({ label = 'Loading…', fullPage = false }: SpinnerProps) {
+/**
+ * Static placeholder (no spinning). It fades in only after 200ms, so quick loads never flash it.
+ * The name is kept so existing pages don't change.
+ */
+export function Spinner({ label = 'Loading', fullPage = false }: SpinnerProps) {
   return (
-    <div className={fullPage ? 'spinner-wrap spinner-page' : 'spinner-wrap'} role="status">
-      <span className="spinner" aria-hidden="true" />
-      <span>{label}</span>
+    <div className={fullPage ? 'skeleton skeleton-page' : 'skeleton'} role="status" aria-label={label}>
+      <span />
+      <span />
+      <span />
     </div>
   )
 }

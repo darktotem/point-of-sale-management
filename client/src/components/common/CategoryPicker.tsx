@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { productsApi } from '@/api/products'
+import { productsApi } from '@/api/products.api'
 import { Select } from '@/components/ui/Select'
 import { categoryOptions } from '@/lib/categories'
 

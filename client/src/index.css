@@ -30,7 +30,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #101317;
     --surface: #181c22;
     --ink: #eceff4;
@@ -49,6 +49,34 @@
     --red-bg: #451c1c;
     --red-fg: #f4a3a3;
   }
+}
+
+:root[data-theme='dark'] {
+  --bg: #101317;
+  --surface: #181c22;
+  --ink: #eceff4;
+  --muted: #9aa3b2;
+  --border: #2b323d;
+  --hover: #222831;
+  --accent: #6c9bff;
+  --accent-ink: #0b1220;
+  --danger: #f28b82;
+  --green-bg: #173a24;
+  --green-fg: #8be0a4;
+  --yellow-bg: #3a3310;
+  --yellow-fg: #f1d96b;
+  --orange-bg: #402711;
+  --orange-fg: #f6b57a;
+  --red-bg: #451c1c;
+  --red-fg: #f4a3a3;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,
@@ -323,8 +351,12 @@ button.stat[aria-pressed='true'] {
   border: 1px solid transparent;
   border-radius: var(--radius);
   padding: var(--space-half) var(--space);
-  min-height: 40px;
+  min-height: 44px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-half);
   background: transparent;
   color: var(--ink);
 }
@@ -355,7 +387,7 @@ button.stat[aria-pressed='true'] {
 }
 
 .btn-small {
-  min-height: 32px;
+  min-height: 36px;
   padding: 4px var(--space-half);
 }
 
@@ -387,7 +419,7 @@ textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: var(--space-half) 12px;
-  min-height: 40px;
+  min-height: 44px;
   width: 100%;
 }
 
@@ -471,40 +503,6 @@ input[aria-invalid='true'] {
 
 .empty-state p {
   color: var(--muted);
-}
-
-.spinner-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-half);
-  color: var(--muted);
-  padding: var(--space);
-}
-
-.spinner-page {
-  min-height: 100vh;
-  justify-content: center;
-}
-
-.spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 3s;
-  }
 }
 
 .badge {
@@ -773,3 +771,538 @@ input[aria-invalid='true'] {
 .stat-yellow .stat-value { color: var(--yellow-fg); }
 a.stat { color: inherit; text-decoration: none; }
 a.stat:hover { border-color: var(--accent); }
+
+/* =====================================================================
+   Motion and interaction. Everything here plays once, on a change the
+   person caused. Nothing loops.
+   ===================================================================== */
+
+:root {
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 1.3, 0.4, 1);
+  --fast: 160ms;
+  --medium: 280ms;
+}
+
+/* Theme wipe: the new theme grows out of the toggle button. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Icons */
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn,
+.pill,
+.stat,
+.result {
+  transition: background-color var(--fast), color var(--fast), border-color var(--fast), transform 80ms;
+}
+
+.btn-icon {
+  padding: 0;
+  width: 44px;
+}
+
+.btn-icon.btn-small {
+  width: 36px;
+}
+
+.btn-lg {
+  min-height: 56px;
+  font-size: 16px;
+}
+
+/* 1. Pulse to confirm */
+.btn.pulse {
+  animation: pulse 600ms var(--ease-out);
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+/* Topbar */
+.topbar-group {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.topbar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.topbar-link:hover {
+  color: var(--accent);
+}
+
+.topbar-link.attention {
+  color: var(--orange-fg);
+  font-weight: 600;
+}
+
+/* Pills scroll sideways on small screens (with the rubber band). */
+.pills {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.pills::-webkit-scrollbar {
+  display: none;
+}
+
+.pill {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rubber {
+  will-change: transform;
+}
+
+.rubber-release {
+  transition: transform 450ms var(--ease-spring);
+}
+
+/* 3. Crossfade icons with a blur */
+.icon-swap {
+  position: relative;
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+}
+
+.icon-swap > span {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition: opacity var(--medium) var(--ease-out), filter var(--medium) var(--ease-out), transform var(--medium) var(--ease-out);
+}
+
+.icon-swap > span[data-on='false'] {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.5) rotate(-30deg);
+}
+
+/* 5. Reveal with a mask when a page opens */
+.reveal {
+  animation: reveal 420ms var(--ease-out) both;
+}
+
+.reveal-slow {
+  animation: reveal 700ms var(--ease-out) both;
+}
+
+@keyframes reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0 0 -16px 0);
+    opacity: 1;
+  }
+}
+
+/* 6. Stage the focus: background blurred, the dialog sharp */
+.modal::backdrop {
+  background: rgb(10 14 20 / 0.4);
+  backdrop-filter: blur(6px);
+  animation: fade var(--medium) ease-out;
+}
+
+.modal[open] {
+  animation: stage var(--medium) var(--ease-out);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
+  overflow: auto;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes stage {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+/* 2. Expand elements */
+.expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--medium) var(--ease-out), opacity var(--medium) var(--ease-out);
+}
+
+.expand[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.expand-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.expand-pad {
+  padding-bottom: 1px; /* keeps focus rings from being clipped */
+}
+
+/* 6. Delete collapse: the line folds up, the rest slide in to fill the gap. */
+.fold {
+  transform-origin: top;
+  transition: transform var(--medium) var(--ease-out);
+}
+
+.expand[data-open='false'] .fold {
+  transform: perspective(400px) rotateX(-70deg);
+}
+
+/* Odometer (number roll) */
+.odo {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4em;
+  height: 1.4em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.odo-col {
+  display: inline-flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--d) * -1.4em));
+  transition: transform 700ms var(--ease-out);
+}
+
+@starting-style {
+  .odo-col {
+    transform: translateY(0);
+  }
+}
+
+.odo-col > span {
+  height: 1.4em;
+}
+
+/* 12. Change blindness: whatever just changed is marked for a moment */
+.flash {
+  animation: flash 1400ms ease-out;
+  border-radius: 4px;
+}
+
+@keyframes flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+/* 4. Toast stack */
+.toasts {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  inset: auto var(--space) var(--space) auto;
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-half);
+  padding: 12px var(--space);
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  font-size: 14px;
+  line-height: 20px;
+  animation: toast-in var(--medium) var(--ease-spring);
+  transition: opacity var(--medium), transform var(--medium), margin var(--medium);
+}
+
+.toast[data-leaving='true'] {
+  opacity: 0;
+  transform: translateX(24px);
+}
+
+.toast-message {
+  flex: 1;
+}
+
+.toast .icon-ok {
+  color: #4ade80;
+}
+
+.toast .icon-bad {
+  color: #f87171;
+}
+
+:root[data-theme='dark'] .toast .icon-ok {
+  color: #15803d;
+}
+
+:root[data-theme='dark'] .toast .icon-bad {
+  color: #b91c1c;
+}
+
+.toast-close {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  margin: -4px -8px -4px 0;
+}
+
+.toast-close:hover {
+  opacity: 1;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+
+/* 3. Drag lift (arranging) */
+.sortable {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space);
+}
+
+.sortable-item {
+  position: relative;
+  transition: box-shadow var(--fast), transform var(--fast) var(--ease-out);
+}
+
+.sortable-item.lifted {
+  z-index: 5;
+  transform: scale(1.04) rotate(1deg);
+  box-shadow: 0 16px 32px rgb(0 0 0 / 0.22);
+  transition: box-shadow var(--fast);
+  cursor: grabbing;
+}
+
+.grip {
+  position: absolute;
+  top: var(--space-half);
+  right: var(--space-half);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity var(--fast);
+}
+
+.sortable-item:hover .grip,
+.grip:focus-visible,
+.lifted .grip {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .grip {
+    opacity: 1;
+  }
+}
+
+/* Loading: static placeholders that appear only if loading is slow (Doherty) */
+.skeleton {
+  display: grid;
+  gap: var(--space-half);
+  padding: var(--space);
+  animation: fade var(--medium) 200ms backwards;
+}
+
+.skeleton > span {
+  display: block;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--hover);
+}
+
+.skeleton > span:nth-child(2) {
+  width: 80%;
+}
+
+.skeleton > span:nth-child(3) {
+  width: 60%;
+}
+
+.skeleton-page {
+  min-height: 100vh;
+  align-content: center;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+/* Inline validation */
+.input-wrap {
+  position: relative;
+}
+
+.input-wrap input,
+.input-wrap select {
+  padding-right: 40px;
+}
+
+.input-ok {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--green-fg);
+  pointer-events: none;
+  animation: fade var(--fast);
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  animation: stage var(--fast) var(--ease-out);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+/* Chunking: forms read as small labelled groups */
+.fieldset {
+  display: grid;
+  gap: var(--space);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.fieldset + .fieldset {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space);
+}
+
+.fieldset > legend {
+  float: left;
+  width: 100%;
+  padding: 0 0 var(--space-half);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.fieldset > legend + * {
+  clear: both;
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-half);
+}
+
+.stepper .btn {
+  width: 36px;
+  padding: 0;
+}
+
+.pagination .btn {
+  min-width: 44px;
+}
+
+.muted-inline {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 800px) {
+  .actions .btn {
+    flex: 1;
+  }
+
+  .toasts {
+    inset: auto 16px 16px 16px;
+    width: auto;
+  }
+}
+
+@media print {
+  .toasts {
+    display: none;
+  }
+  .reveal,
+  .reveal-slow {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.pills-track {
+  display: flex;
+  gap: var(--space-half);
+}

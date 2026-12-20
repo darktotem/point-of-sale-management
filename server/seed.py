@@ -46,7 +46,7 @@ def seed():
     db.session.flush()
 
     bakery = Category(organization_id=org.id, name="Bakery")
-    dairy = Category(organization_id=org.id, name="Dairy")
+    dairy = Category(organization_id=org.id, name="Dairy") 
     db.session.add_all([bakery, dairy])
     db.session.flush()
     bread_cat = Category(organization_id=org.id, name="Bread", parent_id=bakery.id)

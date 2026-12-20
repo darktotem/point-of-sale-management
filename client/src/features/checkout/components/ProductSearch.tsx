@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ApiError } from '@/api/client'
-import { productsApi } from '@/api/products'
+import { productsApi } from '@/api/products.api'
 import type { Product } from '@/api/types'
 import { Money } from '@/components/common/Money'
 import { Alert } from '@/components/ui/Alert'
-import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { useBarcodeScanner } from '@/hooks/useBarcodeScanner'
@@ -19,8 +18,8 @@ export function ProductSearch({ onAdd }: { onAdd: (product: Product) => void }) 
   const debounced = useDebounce(search.trim())
 
   const { data } = useQuery({
-    queryKey: ['products', { search: debounced, per_page: 12, checkout: true }],
-    queryFn: () => productsApi.listProducts({ search: debounced || undefined, per_page: 12 }),
+    queryKey: ['products', { search: debounced, per_page: 6, checkout: true }],
+    queryFn: () => productsApi.listProducts({ search: debounced || undefined, per_page: 6 }),
     placeholderData: keepPreviousData,
   })
 
@@ -76,7 +75,7 @@ export function ProductSearch({ onAdd }: { onAdd: (product: Product) => void }) 
                   <span>
                     {product.name} <span className="muted text-sm">{product.barcode}</span>
                   </span>
-                  {priced ? <Money value={product.price} /> : <Badge tone="orange">No price</Badge>}
+                  {priced ? <Money value={product.price} /> : <span className="muted-inline">No price</span>}
                 </button>
               </li>
             )

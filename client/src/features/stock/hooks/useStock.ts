@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { stockApi } from '@/api/stock'
+import { stockApi } from '@/api/stock.api'
 
 export function useStockLevels(params: Parameters<typeof stockApi.levels>[0]) {
   return useQuery({ queryKey: ['stock', 'levels', params], queryFn: () => stockApi.levels(params), placeholderData: keepPreviousData })

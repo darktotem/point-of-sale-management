@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { productsApi } from '@/api/products'
+import { productsApi } from '@/api/products.api'
 
 export function useCreateCategory() {
   const queryClient = useQueryClient()

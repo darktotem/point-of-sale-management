@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { reportsApi } from '@/api/reports'
+import { reportsApi } from '@/api/reports.api'
 
 export function useSummary(params: Parameters<typeof reportsApi.summary>[0]) {
   return useQuery({ queryKey: ['reports', 'summary', params], queryFn: () => reportsApi.summary(params) })

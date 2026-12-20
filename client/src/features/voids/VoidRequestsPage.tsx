@@ -15,6 +15,7 @@ import { useBranchScope } from '@/hooks/useBranchScope'
 import { errorMessage } from '@/lib/errors'
 import { formatDateTime } from '@/lib/format'
 import { useResolveVoid, useVoidRequests } from './hooks/useVoids'
+import { useToast } from '@/components/ui/toast-context'
 
 const TONE = { pending: 'orange', approved: 'green', rejected: 'neutral' } as const
 
@@ -24,6 +25,9 @@ export function VoidRequestsPage() {
   const [status, setStatus] = useState<VoidStatus | ''>('pending')
   const [page, setPage] = useState(1)
   const resolve = useResolveVoid()
+  const toast = useToast()
+  const decide = (id: number, action: 'approve' | 'reject') =>
+    resolve.mutate({ id, action }, { onSuccess: () => toast.success(action === 'approve' ? 'Void approved' : 'Void rejected') })
   const { data, isPending, error } = useVoidRequests({ page, per_page: 20, status: status || undefined, branch_id: scope.queryBranchId })
 
   const columns: Column<VoidRequest>[] = [
@@ -42,10 +46,10 @@ export function VoidRequestsPage() {
           <span className="muted text-sm">Your request</span>
         ) : (
           <div className="actions">
-            <Button variant="secondary" className="btn-small" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: v.id, action: 'reject' })}>
+            <Button variant="secondary" className="btn-small" disabled={resolve.isPending} onClick={() => decide(v.id, 'reject')}>
               Reject
             </Button>
-            <Button className="btn-small" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: v.id, action: 'approve' })}>
+            <Button className="btn-small" disabled={resolve.isPending} onClick={() => decide(v.id, 'approve')}>
               Approve
             </Button>
           </div>

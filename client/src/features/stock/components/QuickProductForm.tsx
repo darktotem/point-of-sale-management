@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { productsApi } from '@/api/products'
+import { productsApi } from '@/api/products.api'
 import type { Product } from '@/api/types'
 import { CategoryPicker } from '@/components/common/CategoryPicker'
 import { Alert } from '@/components/ui/Alert'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
 import { errorMessage } from '@/lib/errors'
+import { useToast } from '@/components/ui/toast-context'
 
 interface QuickProductFormProps {
   initialName: string
@@ -19,6 +20,7 @@ interface QuickProductFormProps {
 /** New product while receiving stock. No price here: the general manager sets it later. */
 export function QuickProductForm({ initialName, initialBarcode, onCreated, onCancel }: QuickProductFormProps) {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [name, setName] = useState(initialName)
   const [barcode, setBarcode] = useState(initialBarcode)
   const [categoryId, setCategoryId] = useState<number | null>(null)
@@ -28,6 +30,7 @@ export function QuickProductForm({ initialName, initialBarcode, onCreated, onCan
     mutationFn: productsApi.createProduct,
     onSuccess: async (product) => {
       await queryClient.invalidateQueries({ queryKey: ['products'] })
+      toast.success(`${product.name} created`)
       onCreated(product)
     },
   })

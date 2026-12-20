@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { salesApi, type PaymentInput } from '@/api/sales'
+import { salesApi, type PaymentInput } from '@/api/sales.api'
 import type { Sale } from '@/api/types'
 import { fromCents, parseAmount } from '@/lib/money'
 import { newId } from '@/lib/uuid'

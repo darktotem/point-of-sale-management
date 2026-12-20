@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import type { Product } from '@/api/types'
 import { CategoryPicker } from '@/components/common/CategoryPicker'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -44,7 +45,9 @@ export function ProductsPage() {
           <Button variant="secondary" onClick={() => setAddingCategory(true)}>
             Add category
           </Button>
-          <Button onClick={() => setEditing('new')}>Add product</Button>
+          <Button onClick={() => setEditing('new')}>
+            <Plus className="icon" /> Add product
+          </Button>
         </div>
       </PageHeader>
 

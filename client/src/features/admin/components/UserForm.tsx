@@ -4,16 +4,20 @@ import type { Role, User } from '@/api/types'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { FormSection } from '@/components/ui/FormSection'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { errorMessage } from '@/lib/errors'
 import { ROLE, ROLE_LABELS } from '@/lib/roles'
 import { useBranches, useResetTotp, useSaveUser } from '../hooks/useAdmin'
+import { useToast } from '@/components/ui/toast-context'
 
 const ROLES = Object.keys(ROLE_LABELS) as Role[]
 
 export function UserForm({ user, onDone }: { user: User | null; onDone: () => void }) {
   const save = useSaveUser()
+  const toast = useToast()
+  const saved = { onSuccess: () => { toast.success('Staff member saved'); onDone() } }
   const reset = useResetTotp()
   const { data: branches } = useBranches()
   const [name, setName] = useState(user?.name ?? '')
@@ -35,17 +39,20 @@ export function UserForm({ user, onDone }: { user: User | null; onDone: () => vo
       branch_id: needsBranch ? Number(branchId) : null,
       ...(password ? { password } : {}),
     }
-    if (user) save.mutate({ id: user.id, input: { ...base, is_active: isActive } }, { onSuccess: onDone })
-    else save.mutate({ input: { ...base, email: email.trim(), password } }, { onSuccess: onDone })
+    if (user) save.mutate({ id: user.id, input: { ...base, is_active: isActive } }, saved)
+    else save.mutate({ input: { ...base, email: email.trim(), password } }, saved)
   }
 
   return (
     <form className="form" onSubmit={handleSubmit}>
+      <FormSection title="Who">
       <Input label="Full name" value={name} onChange={(e) => setName(e.target.value)} required error={errors.name} autoFocus />
       <div className="form-row">
-        <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={!!user} error={errors.email} />
+        <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={!!user} error={errors.email} validate={(v) => (/^\S+@\S+\.\S+$/.test(v) ? null : 'Enter a valid email address')} />
         <Input label="Phone (optional)" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} />
       </div>
+      </FormSection>
+      <FormSection title="Access">
       <div className="form-row">
         <Select label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)} error={errors.role}>
           {ROLES.map((r) => (
@@ -65,6 +72,8 @@ export function UserForm({ user, onDone }: { user: User | null; onDone: () => vo
           </Select>
         )}
       </div>
+      </FormSection>
+      <FormSection title="Sign-in">
       <Input
         label={user ? 'New password (leave blank to keep)' : 'Password'}
         type="password"
@@ -73,9 +82,11 @@ export function UserForm({ user, onDone }: { user: User | null; onDone: () => vo
         onChange={(e) => setPassword(e.target.value)}
         required={!user}
         minLength={user && !password ? undefined : 8}
+        validate={(v) => (v.length >= 8 ? null : 'Use at least 8 characters')}
         error={errors.password}
       />
       {user && <Checkbox label="Active" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />}
+      </FormSection>
       {save.error && Object.keys(errors).length === 0 && <Alert>{errorMessage(save.error)}</Alert>}
       {reset.error && <Alert>{errorMessage(reset.error)}</Alert>}
       <div className="actions">
@@ -85,7 +96,7 @@ export function UserForm({ user, onDone }: { user: User | null; onDone: () => vo
             variant="secondary"
             loading={reset.isPending}
             onClick={() => {
-              if (window.confirm(`Reset ${user.name}'s authenticator? They will need to set it up again.`)) reset.mutate(user.id, { onSuccess: onDone })
+              if (window.confirm(`Reset ${user.name}'s authenticator? They will need to set it up again.`)) reset.mutate(user.id, { onSuccess: () => { toast.success('Authenticator reset'); onDone() } })
             }}
           >
             Reset authenticator

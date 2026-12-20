@@ -7,10 +7,11 @@ from extensions import db
 from models import Branch, Product, Role, StockBatch, StockMovement
 from schemas.stock import (
     BatchOutSchema, BatchQuerySchema, MovementOutSchema, MovementQuerySchema, ReceiveStockSchema,
-    StockLevelOutSchema, StockLevelQuerySchema, WriteOffSchema,
+    StockLevelOutSchema, StockLevelQuerySchema, UpdateBatchExpirySchema, WriteOffSchema,
 )
 from services import stock_service
 from services.expiry import annotate_tiers, tier_clause
+from utils.audit import log_action
 from utils.decorators import current_user, roles_required
 from utils.errors import ApiError
 from utils.pagination import page_response
@@ -59,6 +60,42 @@ def write_off():
     resolve_branch_id(user, batch.branch_id)  # branch staff: own branch only
 
     stock_service.write_off(user, batch, data["quantity"], data["kind"], data.get("reason"))
+    db.session.commit()
+    annotate_tiers([batch], user.organization)
+    return jsonify(BatchOutSchema().dump(batch))
+
+
+@stock_bp.patch("/batches/<int:batch_id>/expiry-date")
+@roles_required(Role.GENERAL_MANAGER)
+def update_batch_expiry(batch_id):
+    user = current_user()
+    data = parse_body(UpdateBatchExpirySchema())
+    batch = db.session.scalar(
+        select(StockBatch)
+        .join(Product, Product.id == StockBatch.product_id)
+        .join(Branch, Branch.id == StockBatch.branch_id)
+        .where(
+            StockBatch.id == batch_id,
+            Product.organization_id == user.organization_id,
+            Branch.organization_id == user.organization_id,
+        )
+        .options(selectinload(StockBatch.product))
+        .with_for_update()
+    )
+    if batch is None:
+        raise ApiError("Batch not found.", 404)
+
+    previous_expiry = batch.expiry_date
+    batch.expiry_date = data["expiry_date"]
+    log_action(
+        user,
+        "stock_batch_expiry_updated",
+        "stock_batch",
+        batch.id,
+        before={"expiry_date": previous_expiry.isoformat() if previous_expiry else None},
+        after={"expiry_date": batch.expiry_date.isoformat()},
+        branch_id=batch.branch_id,
+    )
     db.session.commit()
     annotate_tiers([batch], user.organization)
     return jsonify(BatchOutSchema().dump(batch))

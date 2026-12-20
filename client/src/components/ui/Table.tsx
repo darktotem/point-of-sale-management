@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useRubberBand } from '@/hooks/useRubberBand'
 
 export interface Column<T> {
   key: string
@@ -15,11 +16,13 @@ interface TableProps<T> {
 }
 
 export function Table<T>({ columns, rows, rowKey, empty = 'Nothing to show.' }: TableProps<T>) {
+  const { scroller, track } = useRubberBand<HTMLDivElement, HTMLTableElement>()
+
   if (rows.length === 0) return <p className="table-empty">{empty}</p>
 
   return (
-    <div className="table-wrap">
-      <table className="table">
+    <div className="table-wrap" ref={scroller}>
+      <table className="table rubber" ref={track}>
         <thead>
           <tr>
             {columns.map((column) => (

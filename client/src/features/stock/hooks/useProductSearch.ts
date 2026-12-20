@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { productsApi } from '@/api/products'
+import { productsApi } from '@/api/products.api'
 
 /** Up to 8 products matching a name or barcode. Waits for 2+ characters. */
 export function useProductSearch(text: string, enabled = true) {

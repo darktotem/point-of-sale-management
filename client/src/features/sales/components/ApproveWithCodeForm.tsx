@@ -8,16 +8,24 @@ import { Spinner } from '@/components/ui/Spinner'
 import { errorMessage } from '@/lib/errors'
 import { ROLE_LABELS } from '@/lib/roles'
 import { useApprovers, useApproveWithCode } from '../hooks/useSales'
+import { useToast } from '@/components/ui/toast-context'
 
 export function ApproveWithCodeForm({ voidRequest, onDone }: { voidRequest: VoidRequest; onDone: () => void }) {
   const { data: approvers, isPending } = useApprovers(true)
   const approve = useApproveWithCode()
+  const toast = useToast()
   const [supervisorId, setSupervisorId] = useState('')
   const [code, setCode] = useState('')
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    approve.mutate({ id: voidRequest.id, supervisorId: Number(supervisorId), code }, { onSuccess: onDone })
+    approve.mutate({ id: voidRequest.id, supervisorId: Number(supervisorId), code }, {
+        onSuccess: () => {
+          toast.success('Void approved. Stock returned.')
+          onDone()
+        },
+      },
+    )
   }
 
   if (isPending) return <Spinner />
@@ -43,6 +51,7 @@ export function ApproveWithCodeForm({ voidRequest, onDone }: { voidRequest: Void
         value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
         required
+        validate={(v) => (v.length === 6 ? null : 'The code has 6 digits')}
       />
       {approve.error && <Alert>{errorMessage(approve.error)}</Alert>}
       <div className="actions">

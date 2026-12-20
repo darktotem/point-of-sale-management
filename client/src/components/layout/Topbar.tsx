@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { BranchSwitcher } from '@/components/common/BranchSwitchers'
-import { Badge } from '@/components/ui/Badge'
+import { LogOut, ShieldAlert, UserRound } from 'lucide-react'
+import { BranchSwitcher } from '@/components/common/BranchSwitcher'
+import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/features/auth/useAuth'
 import { useBranchScope } from '@/hooks/useBranchScope'
@@ -23,15 +24,18 @@ export function Topbar() {
       <div className="topbar-group">
         {canSwitch ? <BranchSwitcher /> : <span className="text-sm muted">{user.branch_name}</span>}
         {needsAuthenticator && (
-          <Link to={PATHS.account}>
-            <Badge tone="orange">Set up authenticator</Badge>
+          <Link to={PATHS.account} className="topbar-link attention">
+            <ShieldAlert className="icon" aria-hidden="true" />
+            Set up authenticator
           </Link>
         )}
-        <Link to={PATHS.account} className="text-sm topbar-user">
-          {user.name} · {ROLE_LABELS[user.role]}
+        <Link to={PATHS.account} className="topbar-link" title={ROLE_LABELS[user.role]}>
+          <UserRound className="icon" aria-hidden="true" />
+          <span className="topbar-user">{user.name}</span>
         </Link>
-        <Button variant="secondary" onClick={logout}>
-          Sign out
+        <ThemeToggle />
+        <Button variant="ghost" className="btn-icon" onClick={logout} aria-label="Sign out" title="Sign out">
+          <LogOut className="icon" />
         </Button>
       </div>
     </div>

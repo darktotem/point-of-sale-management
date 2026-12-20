@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import { ApiError } from '@/api/client'
 import { BranchScopeProvider } from '@/components/layout/BranchScopeProvider'
+import { ToastProvider } from '@/components/ui/ToastProvider'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { AppRoutes } from '@/routes/AppRoutes'
 
@@ -20,11 +21,13 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthProvider>
-          <BranchScopeProvider>
-            <AppRoutes />
-          </BranchScopeProvider>
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <BranchScopeProvider>
+              <AppRoutes />
+            </BranchScopeProvider>
+          </AuthProvider>
+        </ToastProvider>
       </BrowserRouter>
     </QueryClientProvider>
   )
