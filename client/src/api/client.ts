@@ -15,12 +15,12 @@ export class ApiError extends Error {
 }
 
 type QueryValue = string | number | boolean | null | undefined
-export type Query = { [key: string]: QueryValue }
+export type Query = Record<string, QueryValue>
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
-  query?: object
+  query?: Query
 }
 
 let authToken: string | null = null
@@ -35,7 +35,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler
 }
 
-function buildUrl(path: string, query?: object) {
+function buildUrl(path: string, query?: Query) {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value))

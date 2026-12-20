@@ -8,10 +8,9 @@ interface BatchTableProps {
   batches: Batch[]
   branchNames?: Map<number, string> // pass to show a Branch column
   onWriteOff?: (batch: Batch) => void // pass to show the Write off button
-  onEditExpiry?: (batch: Batch) => void
 }
 
-export function BatchTable({ batches, branchNames, onWriteOff, onEditExpiry }: BatchTableProps) {
+export function BatchTable({ batches, branchNames, onWriteOff }: BatchTableProps) {
   const columns: Column<Batch>[] = [
     { key: 'product', header: 'Product', cell: (b) => b.product_name },
     ...(branchNames ? [{ key: 'branch', header: 'Branch', cell: (b: Batch) => branchNames.get(b.branch_id) ?? b.branch_id }] : []),
@@ -20,35 +19,14 @@ export function BatchTable({ batches, branchNames, onWriteOff, onEditExpiry }: B
     { key: 'tier', header: 'Time left', cell: (b) => <ExpiryBadge tier={b.tier} days={b.days_to_expiry} /> },
     ...(onWriteOff
       ? [
-    {
-      key: 'expiry',
-      header: 'Expiry date',
-      cell: (b) => (
-        <div className="stack">
-          <span>{formatDate(b.expiry_date)}</span>
-          <ExpiryBadge tier={b.tier} days={b.days_to_expiry} />
-        </div>
-      ),
-    },
-    ...(onWriteOff || onEditExpiry
-      ? [
           {
             key: 'actions',
             header: '',
             align: 'right' as const,
             cell: (b: Batch) => (
-              <div className="actions">
-                {onEditExpiry && b.expiry_date && (
-                  <Button variant="secondary" className="btn-small" onClick={() => onEditExpiry(b)}>
-                    Edit expiry
-                  </Button>
-                )}
-                {onWriteOff && (
-                  <Button variant="secondary" className="btn-small" onClick={() => onWriteOff(b)}>
-                    Write off
-                  </Button>
-                )}
-              </div>
+              <Button variant="secondary" className="btn-small" onClick={() => onWriteOff(b)}>
+                Write off
+              </Button>
             ),
           },
         ]

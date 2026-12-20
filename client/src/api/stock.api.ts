@@ -17,15 +17,9 @@ export interface WriteOffInput {
   reason?: string
 }
 
-export interface UpdateBatchExpiryInput {
-  expiry_date: string
-}
-
 export const stockApi = {
   receive: (input: ReceiveStockInput) => request<Batch>('/stock/receive', { method: 'POST', body: input }),
   writeOff: (input: WriteOffInput) => request<Batch>('/stock/write-off', { method: 'POST', body: input }),
-  updateBatchExpiry: (batchId: number, input: UpdateBatchExpiryInput) =>
-    request<Batch>(`/stock/batches/${batchId}/expiry-date`, { method: 'PATCH', body: input }),
 
   levels: (params: PageParams & { branch_id?: number; unified?: boolean } = {}) =>
     request<Page<StockLevel>>('/stock', { query: params }),

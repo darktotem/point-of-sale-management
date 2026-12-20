@@ -26,7 +26,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         <>
           <header className="modal-header">
             <h2>{title}</h2>
-            <Button variant="ghost" className="btn-small" onClick={onClose} aria-label="Close">
+            <Button variant="ghost" className="btn-icon" onClick={onClose} aria-label="Close">
               <X className="icon" />
             </Button>
           </header>

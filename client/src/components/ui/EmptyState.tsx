@@ -8,7 +8,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, message, children }: EmptyStateProps) {
   return (
-    <section className="empty-state">
+    <section className="empty-state stack">
       <h1>{title}</h1>
       {message && <p>{message}</p>}
       {children}

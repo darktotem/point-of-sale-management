@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { stockApi } from '@/api/stock'
+import { stockApi } from '@/api/stock.api'
 import type { Batch } from '@/api/types'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { errorMessage } from '@/lib/errors'
+import { useToast } from '@/components/ui/toast-context'
 
 interface WriteOffDialogProps {
   batch: Batch | null
@@ -24,6 +25,7 @@ export function WriteOffDialog({ batch, onClose }: WriteOffDialogProps) {
 
 function WriteOffForm({ batch, onClose }: { batch: Batch; onClose: () => void }) {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [quantity, setQuantity] = useState(String(batch.quantity))
   const [kind, setKind] = useState<'expired' | 'damaged'>(batch.tier === 'red' ? 'expired' : 'damaged')
   const [reason, setReason] = useState('')
@@ -32,6 +34,7 @@ function WriteOffForm({ batch, onClose }: { batch: Batch; onClose: () => void })
     mutationFn: stockApi.writeOff,
     onSuccess: async () => {
       await Promise.all([queryClient.invalidateQueries({ queryKey: ['stock'] }), queryClient.invalidateQueries({ queryKey: ['reports'] })])
+      toast.success('Stock written off')
       onClose()
     },
   })

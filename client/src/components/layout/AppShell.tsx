@@ -12,10 +12,10 @@ export function AppShell() {
           <PillNav />
         </div>
       </header>
-      <main className="container page" key={pathname}>
+      {/* Keyed by path: each page opens with the mask reveal. */}
+      <main className="container page reveal" key={pathname}>
         <Outlet />
       </main>
     </div>
   )
 }
-

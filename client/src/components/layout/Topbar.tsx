@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { LogOut, ShieldAlert, UserRound } from 'lucide-react'
-import { BranchSwitcher } from '@/components/common/BranchSwitchers'
+import { BranchSwitcher } from '@/components/common/BranchSwitcher'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/features/auth/useAuth'

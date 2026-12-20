@@ -7,15 +7,7 @@ interface ButtonProps extends ComponentProps<'button'> {
   loading?: boolean
 }
 
-export function Button({
-  variant = 'primary',
-  loading = false,
-  disabled,
-  className,
-  children,
-  type = 'button',
-  ...rest
-}: ButtonProps) {
+export function Button({ variant = 'primary', loading = false, disabled, className, children, type = 'button', ...rest }: ButtonProps) {
   return (
     <button
       type={type}
@@ -24,7 +16,7 @@ export function Button({
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading ? 'Please wait…' : children}
+      {loading ? 'Working…' : children}
     </button>
   )
 }
