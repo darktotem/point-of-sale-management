@@ -1,7 +1,7 @@
 // Shapes returned by the Flask API. Keep in sync with server/schemas/*.
 // Money values are STRINGS ("60.00"): never do float math on them.
 
-export type Role = 'general_manager' | 'supervisor' | 'stock_manager' | 'cashier'
+export type Role = 'general_manager' | 'supervisor' | 'store_manager' | 'cashier'
 export type Money = string
 export type ExpiryTier = 'green' | 'yellow' | 'orange' | 'red' | 'none'
 export type SaleStatus = 'completed' | 'void_pending' | 'voided'

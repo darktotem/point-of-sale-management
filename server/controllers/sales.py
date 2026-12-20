@@ -1,5 +1,8 @@
 """Checkout, receipts and the void workflow."""
+from operator import and_, or_
+
 from flask import Blueprint, jsonify
+from server.models.user import User
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -18,7 +21,7 @@ from utils.pagination import page_response
 from utils.scope import resolve_branch_id
 from utils.validators import parse_body, parse_query
 
-bp = Blueprint("sales", __name__, url_prefix="/api")
+sales_bp = Blueprint("sales", __name__, url_prefix="/api")
 
 SELLERS = (Role.CASHIER, Role.SUPERVISOR, Role.GENERAL_MANAGER)
 APPROVERS = (Role.SUPERVISOR, Role.GENERAL_MANAGER)
@@ -27,7 +30,7 @@ MAX_TOTP_ATTEMPTS = 5
 
 # ---------- sales ----------
 
-@bp.post("/sales")
+@sales_bp.post("/sales")
 @roles_required(*SELLERS)
 def create_sale():
     user = current_user()
@@ -37,7 +40,7 @@ def create_sale():
     return jsonify(SaleOutSchema().dump(sale)), (201 if created else 200)
 
 
-@bp.get("/sales")
+@sales_bp.get("/sales")
 @roles_required(*SELLERS)
 def list_sales():
     user = current_user()
@@ -69,13 +72,13 @@ def list_sales():
     return jsonify(page_response(stmt, SaleOutSchema(), q["page"], q["per_page"]))
 
 
-@bp.get("/sales/<int:sale_id>")
+@sales_bp.get("/sales/<int:sale_id>")
 @roles_required(*SELLERS)
 def get_sale(sale_id):
     return jsonify(SaleOutSchema().dump(_get_sale(current_user(), sale_id)))
 
 
-@bp.post("/sales/<int:sale_id>/void-requests")
+@sales_bp.post("/sales/<int:sale_id>/void-requests")
 @roles_required(Role.CASHIER, Role.SUPERVISOR)
 def request_void(sale_id):
     user = current_user()
@@ -104,7 +107,7 @@ def _get_sale(user, sale_id):
     return sale
 
 
-@bp.get("/void-requests")
+@sales_bp.get("/void-requests")
 @roles_required(*APPROVERS)
 def list_void_requests():
     user = current_user()
@@ -127,7 +130,7 @@ def list_void_requests():
     return jsonify(page_response(stmt, VoidOutSchema(), q["page"], q["per_page"]))
 
 
-@bp.get("/void-requests/<int:void_id>")
+@sales_bp.get("/void-requests/<int:void_id>")
 @roles_required(*APPROVERS)
 def get_void_request(void_id):
     user = current_user()
@@ -135,7 +138,7 @@ def get_void_request(void_id):
     return jsonify(VoidOutSchema().dump(void_request))
 
 
-@bp.post("/void-requests/<int:void_id>/approve-totp")
+@sales_bp.post("/void-requests/<int:void_id>/approve-totp")
 @roles_required(*APPROVERS)
 def approve_void_totp(void_id):
     user = current_user()
@@ -151,7 +154,7 @@ def approve_void_totp(void_id):
     return jsonify(VoidOutSchema().dump(void_request))
 
 
-@bp.post("/void-requests/<int:void_id>/approve")
+@sales_bp.post("/void-requests/<int:void_id>/approve")
 @roles_required(*APPROVERS)
 def approve_void_remote(void_id):
     user = current_user()
@@ -160,7 +163,7 @@ def approve_void_remote(void_id):
     return jsonify(VoidOutSchema().dump(void_request))
 
 
-@bp.post("/void-requests/<int:void_id>/reject")
+@sales_bp.post("/void-requests/<int:void_id>/reject")
 @roles_required(*APPROVERS)
 def reject_void(void_id):
     user = current_user()
@@ -182,3 +185,16 @@ def _get_void_request(user, void_id):
     if not user.sees_all_branches and void_request.sale.branch_id != user.branch_id:
         raise ApiError("Void request not found.", 404)
     return void_request
+
+@sales_bp.get("/approvers")
+@roles_required(*SELLERS)
+def list_approvers():
+    user = current_user()
+    approvers = db.session.scalars(
+        select(User).where(
+            User.organization_id == user.organization_id, User.is_active.is_(True),
+            User.totp_secret.isnot(None), User.id != user.id,
+            or_(User.role == Role.GENERAL_MANAGER, and_(User.role == Role.SUPERVISOR, User.branch_id == user.branch_id)),
+        ).order_by(User.name)
+    ).all()
+    return jsonify([{"id": u.id, "name": u.name, "role": u.role} for u in approvers])

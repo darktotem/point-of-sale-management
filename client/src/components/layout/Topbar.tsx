@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BranchSwitcher } from '@/components/common/BranchSwitcher'
+import { BranchSwitcher } from '@/components/common/BranchSwitchers'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/features/auth/useAuth'
