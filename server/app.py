@@ -70,14 +70,38 @@ def create_app(config_object=Config):
     import_module("models")  # Register every model table with Flask-Migrate.
 
     from controllers.admin import admin_bp
+    from controllers.alert import alerts_bp
     from controllers.auth import auth_bp
+    from controllers.branch import branches_bp
+    from controllers.customer import customers_bp
     from controllers.products import products_bp
     from controllers.report import reports_bp
     from controllers.sales import sales_bp
+    from controllers.shift import shifts_bp
     from controllers.stock import stock_bp
+    from controllers.stock_count import stock_counts_bp
+    from controllers.sync_controller import sync_bp
+    from controllers.transfer import transfers_bp
+    from controllers.void import void_bp
+    imports_bp = import_module("controllers.import").imports_bp
 
-
-    for blueprint in (auth_bp, admin_bp, products_bp, stock_bp, sales_bp, reports_bp):
+    for blueprint in (
+        auth_bp,
+        admin_bp,
+        branches_bp,
+        products_bp,
+        stock_bp,
+        sales_bp,
+        void_bp,
+        reports_bp,
+        alerts_bp,
+        customers_bp,
+        shifts_bp,
+        stock_counts_bp,
+        transfers_bp,
+        imports_bp,
+        sync_bp,
+    ):
         app.register_blueprint(blueprint)
 
     register_error_handlers(app)

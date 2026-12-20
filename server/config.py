@@ -26,6 +26,13 @@ class Config:
     JWT_EXPIRES_HOURS = int(os.getenv("JWT_EXPIRES_HOURS", "12"))
     TOTP_ISSUER = os.getenv("TOTP_ISSUER", "POS")
     CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+    MPESA_CONSUMER_KEY = os.getenv("MPESA_CONSUMER_KEY")
+    MPESA_CONSUMER_SECRET = os.getenv("MPESA_CONSUMER_SECRET")
+    MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE")
+    MPESA_PASSKEY = os.getenv("MPESA_PASSKEY")
+    MPESA_CALLBACK_URL = os.getenv("MPESA_CALLBACK_URL")
+    MPESA_ENVIRONMENT = os.getenv("MPESA_ENVIRONMENT", "sandbox")
+    MPESA_TIMEOUT = int(os.getenv("MPESA_TIMEOUT", "10"))
 
 
 class TestConfig(Config):

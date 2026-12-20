@@ -88,3 +88,4 @@ class BatchQuerySchema(PageQuerySchema):
 class MovementQuerySchema(PageQuerySchema):
     branch_id = fields.Int()
     product_id = fields.Int()
+    movement_type = fields.String(validate=validate.Length(min=1, max=30))
