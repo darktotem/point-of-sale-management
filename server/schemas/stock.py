@@ -35,6 +35,10 @@ class WriteOffSchema(Schema):
     reason = fields.String(required=True, validate=validate.Length(max=255))
 
 
+class UpdateBatchExpirySchema(Schema):
+    expiry_date = fields.Date(required=True)
+
+
 class BatchOutSchema(Schema):
     id = fields.Int()
     branch_id = fields.Int()

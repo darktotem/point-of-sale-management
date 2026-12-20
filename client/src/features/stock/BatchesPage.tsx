@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Batch, ExpiryTier } from '@/api/types'
 import { BatchTable } from '@/components/common/BatchTable'
+import { ExpiryDateDialog } from '@/components/common/ExpiryDateDialog'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
 import { WriteOffDialog } from '@/components/common/WriteOffDialog'
@@ -13,7 +14,7 @@ import { useBranchNames } from '@/hooks/useBranchName'
 import { useBranchScope } from '@/hooks/useBranchScope'
 import { TIER_LABELS } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
-import { ACCESS } from '@/lib/roles'
+import { ACCESS, ROLE } from '@/lib/roles'
 import { StockTabs } from './components/StockTabs'
 import { useBatches } from './hooks/useStock'
 
@@ -24,9 +25,11 @@ export function BatchesPage() {
   const [tier, setTier] = useState<ExpiryTier | ''>('')
   const [page, setPage] = useState(1)
   const [writingOff, setWritingOff] = useState<Batch | null>(null)
+  const [editingExpiry, setEditingExpiry] = useState<Batch | null>(null)
 
   const { data, isPending, error } = useBatches({ page, per_page: 25, branch_id: queryBranchId, tier: tier || undefined })
   const canWriteOff = !!user && (ACCESS.stockIn as readonly string[]).includes(user.role)
+  const canEditExpiry = user?.role === ROLE.GM
 
   return (
     <div className="stack">
@@ -61,12 +64,14 @@ export function BatchesPage() {
               batches={data.items}
               branchNames={canSwitch && branchId === null ? branchNames : undefined}
               onWriteOff={canWriteOff ? setWritingOff : undefined}
+              onEditExpiry={canEditExpiry ? setEditingExpiry : undefined}
             />
             <Pagination page={data.page} pages={data.pages} onChange={setPage} />
           </Card>
         )
       )}
       <WriteOffDialog batch={writingOff} onClose={() => setWritingOff(null)} />
+      <ExpiryDateDialog batch={editingExpiry} onClose={() => setEditingExpiry(null)} />
     </div>
   )
 }
