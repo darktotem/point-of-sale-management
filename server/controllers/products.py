@@ -6,17 +6,15 @@ from sqlalchemy.orm import selectinload
 from extensions import db
 from models import Category, Product, Role
 from schemas.products import (
-    CategoryCreateSchema, CategoryOutSchema, ProductCreateSchema, ProductOutSchema,
-    ProductQuerySchema, ProductUpdateSchema,
+    CategoryCreateSchema, CategoryOutSchema, ProductOutSchema, ProductQuerySchema,
 )
-from utils.audit import log_action
 from utils.decorators import current_user, login_required, roles_required
 from utils.errors import ApiError
 from utils.pagination import page_response
 from utils.scope import get_in_org_or_404
 from utils.validators import parse_body, parse_query
 
-bp = Blueprint("products", __name__, url_prefix="/api")
+products_bp = Blueprint("products", __name__, url_prefix="/api")
 
 EDITORS = (Role.GENERAL_MANAGER, Role.STORE_MANAGER)
 PRICE_FIELDS = ("price", "cost_price")
@@ -24,7 +22,7 @@ PRICE_FIELDS = ("price", "cost_price")
 
 # ---------- categories ----------
 
-@bp.get("/categories")
+@products_bp.get("/categories")
 @login_required
 def list_categories():
     user = current_user()
@@ -34,7 +32,7 @@ def list_categories():
     return jsonify(CategoryOutSchema(many=True).dump(rows))
 
 
-@bp.post("/categories")
+@products_bp.post("/categories")
 @roles_required(*EDITORS)
 def create_category():
     user = current_user()
@@ -61,7 +59,7 @@ def create_category():
 
 # ---------- products ----------
 
-@bp.get("/products")
+@products_bp.get("/products")
 @login_required
 def list_products():
     user = current_user()
@@ -83,8 +81,18 @@ def list_products():
     return jsonify(page_response(stmt, ProductOutSchema(), q["page"], q["per_page"]))
 
 
-@bp.get("/products/barcode/<code>")
+@products_bp.get("/products/barcode/<code>")
 @login_required
 def product_by_barcode(code):
     """Scan lookup. Returns name and category so stock-in can auto-fill them."""
     user = current_user()
+    product = db.session.scalar(
+        select(Product).where(
+            Product.organization_id == user.organization_id,
+            Product.barcode == code,
+            Product.is_active.is_(True),
+        )
+    )
+    if product is None:
+        raise ApiError("Product not found.", 404)
+    return jsonify(ProductOutSchema().dump(product))

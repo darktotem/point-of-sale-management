@@ -4,26 +4,26 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from extensions import db
-from models import Product, Role, StockBatch, StockMovement
+from models import Branch, Product, Role, StockBatch, StockMovement
 from schemas.stock import (
     BatchOutSchema, BatchQuerySchema, MovementOutSchema, MovementQuerySchema, ReceiveStockSchema,
     StockLevelOutSchema, StockLevelQuerySchema, WriteOffSchema,
 )
 from services import stock_service
-from services.expiry import annotate_tiers, tier_clause
-from utils.decorators import current_user, login_required, roles_required
+from services.expiry import annotate_tiers
+from utils.decorators import current_user, roles_required
 from utils.errors import ApiError
 from utils.pagination import page_response
 from utils.scope import resolve_branch_id
 from utils.validators import parse_body, parse_query
 
-bp = Blueprint("stock", __name__, url_prefix="/api/stock")
+stock_bp = Blueprint("stock", __name__, url_prefix="/api/stock")
 
 STOCK_EDITORS = (Role.GENERAL_MANAGER, Role.STORE_MANAGER)
 STOCK_VIEWERS = (Role.GENERAL_MANAGER, Role.STORE_MANAGER, Role.SUPERVISOR)
 
 
-@bp.post("/receive")
+@stock_bp.post("/receive")
 @roles_required(*STOCK_EDITORS)
 def receive():
     user = current_user()
@@ -47,7 +47,7 @@ def receive():
     return jsonify(BatchOutSchema().dump(batch)), 201
 
 
-@bp.post("/write-off")
+@stock_bp.post("/write-off")
 @roles_required(*STOCK_EDITORS)
 def write_off():
     user = current_user()
@@ -64,7 +64,7 @@ def write_off():
     return jsonify(BatchOutSchema().dump(batch))
 
 
-@bp.get("")
+@stock_bp.get("")
 @roles_required(*STOCK_VIEWERS)
 def stock_levels():
     """Units on hand per product. General manager: all branches, or ?unified=true to combine."""
@@ -95,7 +95,7 @@ def stock_levels():
     return jsonify(page_response(stmt, StockLevelOutSchema(), q["page"], q["per_page"], rows=True))
 
 
-@bp.get("/batches")
+@stock_bp.get("/batches")
 @roles_required(*STOCK_VIEWERS)
 def list_batches():
     user = current_user()
@@ -133,7 +133,7 @@ def list_batches():
     })
 
 
-@bp.get("/movements")
+@stock_bp.get("/movements")
 @roles_required(*STOCK_VIEWERS)
 def list_movements():
     user = current_user()

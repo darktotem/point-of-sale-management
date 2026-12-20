@@ -2,12 +2,11 @@
 from operator import and_, or_
 
 from flask import Blueprint, jsonify
-from server.models.user import User
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from extensions import db
-from models import ApprovalMethod, Branch, Role, Sale, VoidRequest
+from models import ApprovalMethod, Branch, Role, Sale, User, VoidRequest
 from schemas.sales import (
     SaleCreateSchema, SaleOutSchema, SaleQuerySchema, VoidCreateSchema, VoidOutSchema,
     VoidQuerySchema, VoidTotpSchema,

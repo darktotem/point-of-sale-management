@@ -1,4 +1,4 @@
-from . import expiry, stock
+from . import stock
 
 stock_service = stock
 

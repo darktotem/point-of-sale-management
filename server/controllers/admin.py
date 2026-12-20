@@ -6,7 +6,7 @@ from extensions import db
 from models import Branch, Role, User
 from schemas.admin import (
     BranchCreateSchema, BranchOutSchema, BranchUpdateSchema, UserCreateSchema,
-    UserOutSchema, UserQuerySchema, UserUpdateSchema,
+    UserOutSchema, UserQuerySchema,
 )
 from utils.audit import log_action
 from utils.decorators import current_user, roles_required
@@ -15,13 +15,13 @@ from utils.pagination import page_response
 from utils.scope import get_in_org_or_404
 from utils.validators import parse_body, parse_query
 
-bp = Blueprint("admin", __name__, url_prefix="/api")
+admin_bp = Blueprint("admin", __name__, url_prefix="/api")
 GM = Role.GENERAL_MANAGER
 
 
 # ---------- branches ----------
 
-@bp.get("/branches")
+@admin_bp.get("/branches")
 @roles_required(GM)
 def list_branches():
     user = current_user()
@@ -31,7 +31,7 @@ def list_branches():
     return jsonify(BranchOutSchema(many=True).dump(branches))
 
 
-@bp.post("/branches")
+@admin_bp.post("/branches")
 @roles_required(GM)
 def create_branch():
     user = current_user()
@@ -46,7 +46,7 @@ def create_branch():
     return jsonify(BranchOutSchema().dump(branch)), 201
 
 
-@bp.patch("/branches/<int:branch_id>")
+@admin_bp.patch("/branches/<int:branch_id>")
 @roles_required(GM)
 def update_branch(branch_id):
     user = current_user()
@@ -72,9 +72,17 @@ def _ensure_branch_name_free(user, name):
         raise ApiError("A branch with that name already exists.", 409)
 
 
+def _ensure_email_free(email):
+    taken = db.session.scalar(
+        select(User.id).where(func.lower(User.email) == email.lower())
+    )
+    if taken:
+        raise ApiError("A user with that email already exists.", 409)
+
+
 # ---------- staff ----------
 
-@bp.get("/users")
+@admin_bp.get("/users")
 @roles_required(GM)
 def list_users():
     user = current_user()
@@ -87,12 +95,12 @@ def list_users():
     return jsonify(page_response(stmt, UserOutSchema(), q["page"], q["per_page"]))
 
 
-@bp.post("/users")
+@admin_bp.post("/users")
 @roles_required(GM)
 def create_user():
     user = current_user()
     data = parse_body(UserCreateSchema())
-    _ensure_email_free(user, data["email"])
+    _ensure_email_free(data["email"])
 
     new_user = User(
         organization_id=user.organization_id,

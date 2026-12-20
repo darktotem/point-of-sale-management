@@ -1,7 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal
+from importlib import import_module
 
-from flask import Flask, app, jsonify, request
+from flask import Flask, jsonify, request
 from flask.json.provider import DefaultJSONProvider
 from flask_cors import CORS
 
@@ -66,18 +67,17 @@ def create_app(config_object=Config):
     bcrypt.init_app(app)
     CORS(app, origins=app.config["CORS_ORIGINS"])
 
-    import models  # noqa: F401  (registers every table with Flask-Migrate)
+    import_module("models")  # Register every model table with Flask-Migrate.
 
-    from controllers.admin import bp as admin_bp
-    from controllers.auth import bp as auth_bp
-    from controllers.products import bp as product_bp
-    from controllers.report import bp as report_bp
-    from controllers.sales import bp as sale_bp
-    from controllers.stock import bp as stock_bp
+    from controllers.admin import admin_bp
+    from controllers.auth import auth_bp
+    from controllers.products import products_bp
+    from controllers.report import reports_bp
+    from controllers.sales import sales_bp
+    from controllers.stock import stock_bp
 
 
-
-    for blueprint in (auth_bp, admin_bp, product_bp, stock_bp, sale_bp, report_bp):
+    for blueprint in (auth_bp, admin_bp, products_bp, stock_bp, sales_bp, reports_bp):
         app.register_blueprint(blueprint)
 
     register_error_handlers(app)

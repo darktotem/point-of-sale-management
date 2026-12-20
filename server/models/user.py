@@ -1,5 +1,5 @@
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from extensions import db, bcrypt
 
 
@@ -16,6 +16,10 @@ ALL_ROLES = {
 Role.ALL = ALL_ROLES
 
 MAX_RECOVERY_ATTEMPTS = 5
+
+
+def _utcnow_naive():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def _matches(hashed, raw):
@@ -46,7 +50,7 @@ class User(db.Model):
     recovery_attempts = db.Column(db.Integer, default=0, nullable=False)
     totp_secret = db.Column(db.String(32))
 
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=_utcnow_naive)
 
     organization = db.relationship("Organization", back_populates="users")
     branch = db.relationship("Branch", back_populates="users")
@@ -61,7 +65,7 @@ class User(db.Model):
         """Returns the plain code (shown once). Only the hash is stored."""
         code = "-".join(secrets.token_hex(2).upper() for _ in range(3))  # A1B2-C3D4-E5F6
         self.recovery_code_hash = bcrypt.generate_password_hash(code).decode("utf-8")
-        self.recovery_code_expires = datetime.utcnow() + timedelta(hours=hours)
+        self.recovery_code_expires = _utcnow_naive() + timedelta(hours=hours)
         self.recovery_attempts = 0
         return code
 
@@ -73,7 +77,7 @@ class User(db.Model):
     def verify_recovery_code(self, code):
         if not self.recovery_code_hash or not self.recovery_code_expires:
             return False
-        if self.recovery_code_expires < datetime.utcnow():
+        if self.recovery_code_expires < _utcnow_naive():
             return False
         if self.recovery_attempts >= MAX_RECOVERY_ATTEMPTS:
             return False
