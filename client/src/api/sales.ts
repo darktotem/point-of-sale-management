@@ -1,5 +1,5 @@
 import { request } from './client'
-import type { Money, Page, PageParams, PaymentMethod, Sale, SaleStatus, VoidRequest, VoidStatus } from './types'
+import type { Money, Page, PageParams, PaymentMethod, Role, Sale, SaleStatus, VoidRequest, VoidStatus } from './types'
 
 export interface PaymentInput {
   method: PaymentMethod
@@ -33,6 +33,9 @@ export const salesApi = {
     request<VoidRequest>(`/sales/${saleId}/void-requests`, { method: 'POST', body: { reason } }),
   listVoids: (params: PageParams & { status?: VoidStatus; branch_id?: number } = {}) =>
     request<Page<VoidRequest>>('/void-requests', { query: params }),
+
+  /** Who can approve a void by code at this till (for the dropdown). */
+  approvers: () => request<{ id: number; name: string; role: Role }[]>('/approvers'),
 
   /** Supervisor / general manager from their own logged-in account. */
   approveVoid: (id: number) => request<VoidRequest>(`/void-requests/${id}/approve`, { method: 'POST' }),

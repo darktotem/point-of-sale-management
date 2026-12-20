@@ -6,7 +6,6 @@ export interface ProductInput {
   barcode?: string | null
   category_id?: number | null
   track_expiry?: boolean
-  
   // Prices: general manager only. The server refuses them from anyone else.
   price?: Money
   cost_price?: Money | null
