@@ -38,9 +38,6 @@ def create_app(config_object=Config):
             "model_filter": lambda tag: True,
         }],
         "swagger_ui": True,
-        "swagger_ui_bundle_js": None,
-        "swagger_ui_standalone_preset_js": None,
-        "swagger_ui_css": None,
         "uiversion": 3,
     }, template={
         "swagger": "2.0",
