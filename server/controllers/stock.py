@@ -27,6 +27,33 @@ STOCK_VIEWERS = (Role.GENERAL_MANAGER, Role.STORE_MANAGER, Role.SUPERVISOR)
 @stock_bp.post("/receive")
 @roles_required(*STOCK_EDITORS)
 def receive():
+    """
+    Receive stock into a branch
+    ---
+    tags:
+      - Stock
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [quantity]
+          properties:
+            product_id: {type: integer}
+            barcode: {type: string}
+            quantity: {type: number}
+            branch_id: {type: integer}
+            expiry_date: {type: string, format: date}
+            unit_cost: {type: number}
+    responses:
+      201:
+        description: Stock received
+      404:
+        description: Product or branch not found
+    """
     user = current_user()
     data = parse_body(ReceiveStockSchema())
     branch_id = resolve_branch_id(user, data.get("branch_id"), required=True)
@@ -51,6 +78,31 @@ def receive():
 @stock_bp.post("/write-off")
 @roles_required(*STOCK_EDITORS)
 def write_off():
+    """
+    Write off stock quantity
+    ---
+    tags:
+      - Stock
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [batch_id, quantity, kind]
+          properties:
+            batch_id: {type: integer}
+            quantity: {type: number}
+            kind: {type: string}
+            reason: {type: string}
+    responses:
+      200:
+        description: Stock written off
+      404:
+        description: Batch not found
+    """
     user = current_user()
     data = parse_body(WriteOffSchema())
 
@@ -68,6 +120,29 @@ def write_off():
 @stock_bp.patch("/batches/<int:batch_id>/expiry-date")
 @roles_required(Role.GENERAL_MANAGER)
 def update_batch_expiry(batch_id):
+    """
+    Update a stock batch expiry date
+    ---
+    tags:
+      - Stock
+    security:
+      - Bearer: []
+    parameters:
+      - {name: batch_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [expiry_date]
+          properties:
+            expiry_date: {type: string, format: date}
+    responses:
+      200:
+        description: Expiry date updated
+      404:
+        description: Batch not found
+    """
     user = current_user()
     data = parse_body(UpdateBatchExpirySchema())
     batch = db.session.scalar(
@@ -104,7 +179,22 @@ def update_batch_expiry(batch_id):
 @stock_bp.get("")
 @roles_required(*STOCK_VIEWERS)
 def stock_levels():
-    """Units on hand per product. General manager: all branches, or ?unified=true to combine."""
+    """
+    List current stock levels
+    ---
+    tags:
+      - Stock
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: unified, in: query, type: boolean, required: false, default: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated stock levels
+    """
     user = current_user()
     q = parse_query(StockLevelQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
@@ -135,6 +225,24 @@ def stock_levels():
 @stock_bp.get("/batches")
 @roles_required(*STOCK_VIEWERS)
 def list_batches():
+    """
+    List stock batches
+    ---
+    tags:
+      - Stock
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: product_id, in: query, type: integer, required: false}
+      - {name: include_empty, in: query, type: boolean, required: false, default: false}
+      - {name: tier, in: query, type: string, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated stock batches
+    """
     user = current_user()
     q = parse_query(BatchQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
@@ -173,6 +281,25 @@ def list_batches():
 @stock_bp.get("/movements")
 @roles_required(*STOCK_VIEWERS)
 def list_movements():
+    """
+    List stock movements
+    ---
+    tags:
+      - Stock
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: product_id, in: query, type: integer, required: false}
+      - {name: kind, in: query, type: string, required: false}
+      - {name: date_from, in: query, type: string, format: date, required: false}
+      - {name: date_to, in: query, type: string, format: date, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated stock movements
+    """
     user = current_user()
     q = parse_query(MovementQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))

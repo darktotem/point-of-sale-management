@@ -41,8 +41,21 @@ def _period(q):
 @reports_bp.get("/summary")
 @roles_required(*REPORT_VIEWERS)
 def summary():
-    """What came in, what went out, what's left, and what needs attention.
-    Branch staff see their own branch; the general manager sees all or one."""
+    """
+    Get a dashboard summary
+    ---
+    tags:
+      - Reports
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: date_from, in: query, type: string, format: date, required: false}
+      - {name: date_to, in: query, type: string, format: date, required: false}
+    responses:
+      200:
+        description: Sales, stock, expiry, payment, and void summary
+    """
     user = current_user()
     q = parse_query(ReportQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
@@ -161,6 +174,22 @@ def summary():
 @reports_bp.get("/expiry-alerts")
 @roles_required(*REPORT_VIEWERS)
 def expiry_alerts():
+    """
+    List expiry alerts
+    ---
+    tags:
+      - Reports
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: tier, in: query, type: string, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated expiry alert batches
+    """
     user = current_user()
     q = parse_query(AlertQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
@@ -206,6 +235,22 @@ def expiry_alerts():
 @reports_bp.get("/branches")
 @roles_required(Role.GENERAL_MANAGER)
 def branch_comparison():
+    """
+    Compare branch performance
+    ---
+    tags:
+      - Reports
+    security:
+      - Bearer: []
+    parameters:
+      - {name: date_from, in: query, type: string, format: date, required: false}
+      - {name: date_to, in: query, type: string, format: date, required: false}
+    responses:
+      200:
+        description: Branch sales and stock comparison
+      403:
+        description: General manager role required
+    """
     user = current_user()
     q = parse_query(ReportQuerySchema())
     start, end = _period(q)

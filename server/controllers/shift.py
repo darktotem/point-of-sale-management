@@ -61,6 +61,30 @@ def _get_shift(user, shift_id):
 @shifts_bp.post("/open")
 @roles_required(*SHIFT_USERS)
 def open_shift():
+    """
+    Open a cashier shift
+    ---
+    tags:
+      - Shifts
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [opening_cash]
+          properties:
+            opening_cash: {type: number}
+            branch_id: {type: integer}
+            notes: {type: string}
+    responses:
+      201:
+        description: Shift opened
+      409:
+        description: Shift already open or branch inactive
+    """
     user = current_user()
     data = parse_body(OpenShiftSchema())
     branch_id = resolve_branch_id(user, data.get("branch_id"), required=True)
@@ -101,6 +125,19 @@ def open_shift():
 @shifts_bp.get("/current")
 @roles_required(*SHIFT_USERS)
 def current_shift():
+    """
+    Get the current user's open shift
+    ---
+    tags:
+      - Shifts
+    security:
+      - Bearer: []
+    responses:
+      200:
+        description: Current shift
+      404:
+        description: No open shift
+    """
     user = current_user()
     shift = db.session.scalar(
         select(CashierShift)
@@ -115,6 +152,32 @@ def current_shift():
 @shifts_bp.post("/<int:shift_id>/close")
 @roles_required(*SHIFT_USERS)
 def close_shift(shift_id):
+    """
+    Close a cashier shift
+    ---
+    tags:
+      - Shifts
+    security:
+      - Bearer: []
+    parameters:
+      - {name: shift_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [closing_cash]
+          properties:
+            closing_cash: {type: number}
+            notes: {type: string}
+    responses:
+      200:
+        description: Shift closed
+      404:
+        description: Shift not found
+      409:
+        description: Shift already closed
+    """
     user = current_user()
     shift = _get_shift(user, shift_id)
     if shift.closed_at is not None:
@@ -144,6 +207,24 @@ def close_shift(shift_id):
 @shifts_bp.get("")
 @roles_required(*SHIFT_READERS)
 def list_shifts():
+    """
+    List cashier shifts
+    ---
+    tags:
+      - Shifts
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: cashier_id, in: query, type: integer, required: false}
+      - {name: date_from, in: query, type: string, format: date, required: false}
+      - {name: date_to, in: query, type: string, format: date, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated shift list
+    """
     user = current_user()
     q = parse_query(ShiftQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))

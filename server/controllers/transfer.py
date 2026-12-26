@@ -50,6 +50,40 @@ def _get_transfer(user, transfer_id):
 @transfers_bp.post("")
 @roles_required(*TRANSFER_USERS)
 def create_transfer():
+    """
+    Create a stock transfer request
+    ---
+    tags:
+      - Transfers
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [source_branch_id, destination_branch_id, items]
+          properties:
+            source_branch_id: {type: integer}
+            destination_branch_id: {type: integer}
+            notes: {type: string}
+            items:
+              type: array
+              items:
+                type: object
+                required: [batch_id, quantity]
+                properties:
+                  batch_id: {type: integer}
+                  quantity: {type: number}
+    responses:
+      201:
+        description: Transfer requested
+      404:
+        description: Branch or batch not found
+      409:
+        description: Invalid stock or inactive branch
+    """
     user = current_user()
     data = parse_body(TransferCreateSchema())
     source_id = resolve_branch_id(user, data["source_branch_id"], required=True)
@@ -120,6 +154,22 @@ def create_transfer():
 @transfers_bp.get("")
 @roles_required(*TRANSFER_USERS)
 def list_transfers():
+    """
+    List stock transfers
+    ---
+    tags:
+      - Transfers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: status, in: query, type: string, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated transfer list
+    """
     user = current_user()
     q = parse_query(TransferQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
@@ -142,12 +192,44 @@ def list_transfers():
 @transfers_bp.get("/<int:transfer_id>")
 @roles_required(*TRANSFER_USERS)
 def get_transfer(transfer_id):
+    """
+    Get a stock transfer
+    ---
+    tags:
+      - Transfers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: transfer_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Transfer found
+      404:
+        description: Transfer not found
+    """
     return jsonify(TransferOutSchema().dump(_get_transfer(current_user(), transfer_id)))
 
 
 @transfers_bp.post("/<int:transfer_id>/dispatch")
 @roles_required(*TRANSFER_USERS)
 def dispatch_transfer(transfer_id):
+    """
+    Dispatch a requested stock transfer
+    ---
+    tags:
+      - Transfers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: transfer_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Transfer dispatched
+      404:
+        description: Transfer not found
+      409:
+        description: Transfer state or source stock is invalid
+    """
     user = current_user()
     transfer = _get_transfer(user, transfer_id)
     if transfer.status != "requested":
@@ -197,6 +279,23 @@ def dispatch_transfer(transfer_id):
 @transfers_bp.post("/<int:transfer_id>/receive")
 @roles_required(*TRANSFER_USERS)
 def receive_transfer(transfer_id):
+    """
+    Receive a dispatched stock transfer
+    ---
+    tags:
+      - Transfers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: transfer_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Transfer received
+      404:
+        description: Transfer not found
+      409:
+        description: Transfer state or destination branch is invalid
+    """
     user = current_user()
     transfer = _get_transfer(user, transfer_id)
     if transfer.status != "dispatched":
@@ -243,6 +342,23 @@ def receive_transfer(transfer_id):
 @transfers_bp.post("/<int:transfer_id>/cancel")
 @roles_required(*TRANSFER_USERS)
 def cancel_transfer(transfer_id):
+    """
+    Cancel a requested stock transfer
+    ---
+    tags:
+      - Transfers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: transfer_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Transfer cancelled
+      404:
+        description: Transfer not found
+      409:
+        description: Only requested transfers can be cancelled
+    """
     user = current_user()
     transfer = _get_transfer(user, transfer_id)
     if transfer.status != "requested":

@@ -17,6 +17,31 @@ IMPORT_USERS = (Role.GENERAL_MANAGER, Role.STORE_MANAGER)
 @imports_bp.post("/products")
 @roles_required(*IMPORT_USERS)
 def import_products():
+    """
+    Import products
+    ---
+    tags:
+      - Import
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+    responses:
+      201:
+        description: Products imported
+      422:
+        description: Duplicate barcode or invalid product data
+    """
     user = current_user()
     data = parse_body(ProductImportSchema())
     barcodes = [item["barcode"] for item in data["items"] if item.get("barcode")]

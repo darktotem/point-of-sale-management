@@ -16,6 +16,19 @@ branches_bp = Blueprint("branches", __name__, url_prefix="/api/branches")
 @branches_bp.get("")
 @roles_required(Role.GENERAL_MANAGER)
 def list_branches():
+    """
+    List organization branches
+    ---
+    tags:
+      - Branches
+    security:
+      - Bearer: []
+    responses:
+      200:
+        description: Branch list
+      403:
+        description: General manager role required
+    """
     user = current_user()
     branches = db.session.scalars(
         select(Branch)
@@ -28,6 +41,29 @@ def list_branches():
 @branches_bp.post("")
 @roles_required(Role.GENERAL_MANAGER)
 def create_branch():
+    """
+    Create a branch
+    ---
+    tags:
+      - Branches
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [name]
+          properties:
+            name: {type: string}
+            location: {type: string}
+    responses:
+      201:
+        description: Branch created
+      409:
+        description: Branch name already exists
+    """
     user = current_user()
     data = parse_body(BranchCreateSchema())
     _ensure_branch_name_free(user, data["name"])
@@ -53,6 +89,32 @@ def create_branch():
 @branches_bp.patch("/<int:branch_id>")
 @roles_required(Role.GENERAL_MANAGER)
 def update_branch(branch_id):
+    """
+    Update a branch
+    ---
+    tags:
+      - Branches
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            name: {type: string}
+            location: {type: string}
+            is_active: {type: boolean}
+    responses:
+      200:
+        description: Branch updated
+      404:
+        description: Branch not found
+      409:
+        description: Branch name already exists
+    """
     user = current_user()
     branch = get_in_org_or_404(Branch, branch_id, user, "Branch")
     data = parse_body(BranchUpdateSchema())

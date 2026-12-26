@@ -22,6 +22,28 @@ SELLERS = (Role.CASHIER, Role.SUPERVISOR, Role.GENERAL_MANAGER)
 @sales_bp.post("/sales")
 @roles_required(*SELLERS)
 def create_sale():
+    """
+    Create a sale
+    ---
+    tags:
+      - Sales
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties: {}
+    responses:
+      200:
+        description: Existing client sale replayed safely
+      201:
+        description: Sale created
+      422:
+        description: Invalid sale data or insufficient stock
+    """
     user = current_user()
     data = parse_body(SaleCreateSchema())
     sale, created = sale_service.create_sale(user, data)
@@ -32,6 +54,25 @@ def create_sale():
 @sales_bp.get("/sales")
 @roles_required(*SELLERS)
 def list_sales():
+    """
+    List sales
+    ---
+    tags:
+      - Sales
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: cashier_id, in: query, type: integer, required: false}
+      - {name: status, in: query, type: string, required: false}
+      - {name: date_from, in: query, type: string, format: date, required: false}
+      - {name: date_to, in: query, type: string, format: date, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated sales list
+    """
     user = current_user()
     q = parse_query(SaleQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
@@ -64,6 +105,21 @@ def list_sales():
 @sales_bp.get("/sales/<int:sale_id>")
 @roles_required(*SELLERS)
 def get_sale(sale_id):
+    """
+    Get a sale
+    ---
+    tags:
+      - Sales
+    security:
+      - Bearer: []
+    parameters:
+      - {name: sale_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Sale found
+      404:
+        description: Sale not found
+    """
     return jsonify(SaleOutSchema().dump(_get_sale(current_user(), sale_id)))
 
 

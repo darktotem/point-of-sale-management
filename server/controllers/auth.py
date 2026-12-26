@@ -23,6 +23,29 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 @auth_bp.post("/login")
 def login():
+    """
+    Log in
+    ---
+    tags:
+      - Auth
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [email, password]
+          properties:
+            email: {type: string, format: email}
+            password: {type: string}
+    responses:
+      200:
+        description: Login successful, returns token and user
+      401:
+        description: Invalid credentials
+      403:
+        description: Account is inactive
+    """
     data = parse_body(LoginSchema())
     user = User.query.filter_by(email=data["email"]).first()
     if not user or not user.check_password(data["password"]):
@@ -35,11 +58,50 @@ def login():
 @auth_bp.get("/me")
 @login_required
 def me():
+    """
+    Get the current authenticated user
+    ---
+    tags:
+      - Auth
+    security:
+      - Bearer: []
+    responses:
+      200:
+        description: Current user
+      401:
+        description: Authentication required
+    """
     return jsonify(UserOutSchema().dump(current_user()))
 
 @auth_bp.patch("/change_password")
 @login_required
 def change_password():
+    """
+    Change the current user's password
+    ---
+    tags:
+      - Auth
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [old_password, new_password, confirm_password]
+          properties:
+            old_password: {type: string}
+            new_password: {type: string}
+            confirm_password: {type: string}
+    responses:
+      200:
+        description: Password updated and a new token returned
+      400:
+        description: Invalid or matching password values
+      401:
+        description: Authentication required
+    """
     data = parse_body(ChangePasswordSchema())
     if data["new_password"] != data["confirm_password"]:
         raise ApiError("Passwords do not match", 400)
@@ -64,8 +126,23 @@ def change_password():
 @auth_bp.post("/totp/setup")
 @roles_required(Role.SUPERVISOR, Role.GENERAL_MANAGER)
 def totp_setup():
-    """One-time: creates the secret and returns the link for an authenticator app.
-    Shown once. To redo it, the general manager resets it (POST /api/users/<id>/reset-totp)."""
+    """
+    Set up TOTP authentication
+    ---
+    tags:
+      - Auth
+    security:
+      - Bearer: []
+    responses:
+      201:
+        description: Secret and authenticator provisioning URI returned
+      409:
+        description: Authenticator is already configured
+      401:
+        description: Authentication required
+      403:
+        description: Insufficient role
+    """
     
     user = current_user()
     if user.totp_secret:
@@ -78,6 +155,27 @@ def totp_setup():
 
 @auth_bp.post("/verify_recovery_code")
 def verify_recovery_code():
+    """
+    Verify a recovery code
+    ---
+    tags:
+      - Auth
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [email, recovery_code]
+          properties:
+            email: {type: string, format: email}
+            recovery_code: {type: string}
+    responses:
+      200:
+        description: Recovery code accepted and reset token returned
+      400:
+        description: Invalid, expired, or inactive account
+    """
     data = parse_body(VerifyRecoveryCodeSchema())
     generic = "Invalid or expired recovery code"
     user = User.query.filter_by(email=data["email"]).first()
@@ -95,6 +193,28 @@ def verify_recovery_code():
 
 @auth_bp.post("/set_new_password")
 def set_new_password():
+    """
+    Set a new password using a recovery reset token
+    ---
+    tags:
+      - Auth
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [reset_token, new_password, confirm_password]
+          properties:
+            reset_token: {type: string}
+            new_password: {type: string}
+            confirm_password: {type: string}
+    responses:
+      200:
+        description: Password updated
+      400:
+        description: Invalid or expired reset session, or mismatched passwords
+    """
     data = parse_body(SetNewPasswordSchema())
     if data["new_password"] != data["confirm_password"]:
         raise ApiError("Passwords do not match", 400)

@@ -27,6 +27,19 @@ PRICE_FIELDS = ("price", "cost_price")
 @products_bp.get("/categories")
 @login_required
 def list_categories():
+    """
+    List product categories
+    ---
+    tags:
+      - Products
+    security:
+      - Bearer: []
+    responses:
+      200:
+        description: Category list
+      401:
+        description: Authentication required
+    """
     user = current_user()
     rows = db.session.scalars(
         select(Category).where(Category.organization_id == user.organization_id).order_by(Category.name)
@@ -37,6 +50,29 @@ def list_categories():
 @products_bp.post("/categories")
 @roles_required(*EDITORS)
 def create_category():
+    """
+    Create a product category
+    ---
+    tags:
+      - Products
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [name]
+          properties:
+            name: {type: string}
+            parent_id: {type: integer}
+    responses:
+      201:
+        description: Category created
+      409:
+        description: Category already exists
+    """
     user = current_user()
     data = parse_body(CategoryCreateSchema())
     parent_id = data.get("parent_id")
@@ -64,6 +100,23 @@ def create_category():
 @products_bp.get("/products")
 @login_required
 def list_products():
+    """
+    List products
+    ---
+    tags:
+      - Products
+    security:
+      - Bearer: []
+    parameters:
+      - {name: active_only, in: query, type: boolean, required: false, default: true}
+      - {name: category_id, in: query, type: integer, required: false}
+      - {name: search, in: query, type: string, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated product list
+    """
     user = current_user()
     q = parse_query(ProductQuerySchema())
 
@@ -86,7 +139,21 @@ def list_products():
 @products_bp.get("/products/barcode/<code>")
 @login_required
 def product_by_barcode(code):
-    """Scan lookup. Returns name and category so stock-in can auto-fill them."""
+    """
+    Look up a product by barcode
+    ---
+    tags:
+      - Products
+    security:
+      - Bearer: []
+    parameters:
+      - {name: code, in: path, type: string, required: true}
+    responses:
+      200:
+        description: Product found
+      404:
+        description: Product not found
+    """
     user = current_user()
     product = db.session.scalar(
         select(Product).where(
@@ -103,6 +170,21 @@ def product_by_barcode(code):
 @products_bp.get("/products/<int:product_id>")
 @login_required
 def get_product(product_id):
+    """
+    Get a product
+    ---
+    tags:
+      - Products
+    security:
+      - Bearer: []
+    parameters:
+      - {name: product_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Product found
+      404:
+        description: Product not found
+    """
     product = _get_product(current_user(), product_id)
     return jsonify(ProductOutSchema().dump(product))
 
