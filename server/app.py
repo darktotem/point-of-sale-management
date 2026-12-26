@@ -5,6 +5,7 @@ from importlib import import_module
 from flask import Flask, jsonify, request
 from flask.json.provider import DefaultJSONProvider
 from flask_cors import CORS
+from flasgger import Swagger
 
 from config import DEV_SECRET, Config
 from extensions import bcrypt, db, migrate
@@ -27,6 +28,37 @@ def create_app(config_object=Config):
     app = Flask(__name__)
     app.config.from_object(config_object)
     app.json = AppJSONProvider(app)
+
+    Swagger(app, config={
+        "headers": [],
+        "specs": [{
+            "endpoint": "apispec_1",
+            "route": "/apispec_1.json",
+            "rule_filter": lambda rule: True,
+            "model_filter": lambda tag: True,
+        }],
+        "swagger_ui": True,
+        "swagger_ui_bundle_js": None,
+        "swagger_ui_standalone_preset_js": None,
+        "swagger_ui_css": None,
+        "uiversion": 3,
+    }, template={
+        "swagger": "2.0",
+        "info": {
+            "title": "Point of Sale Management API",
+            "description": "API documentation for the point-of-sale management server",
+            "version": "1.0.0",
+        },
+        "basePath": "/",
+        "securityDefinitions": {
+            "Bearer": {
+                "type": "apiKey",
+                "name": "Authorization",
+                "in": "header",
+                "description": "Bearer token. Example: Bearer <token>",
+            },
+        },
+    })
 
     @app.after_request
     def add_cors_headers(response):
