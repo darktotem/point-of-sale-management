@@ -49,6 +49,28 @@ def _get_count(user, count_id):
 @stock_counts_bp.post("")
 @roles_required(*COUNT_USERS)
 def start_stock_count():
+    """
+    Start a stock count
+    ---
+    tags:
+      - Stock Counts
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            branch_id: {type: integer}
+            notes: {type: string}
+    responses:
+      201:
+        description: Stock count started
+      409:
+        description: Branch is inactive
+    """
     user = current_user()
     data = parse_body(StartStockCountSchema())
     branch_id = resolve_branch_id(user, data.get("branch_id"), required=True)
@@ -94,6 +116,22 @@ def start_stock_count():
 @stock_counts_bp.get("")
 @roles_required(*COUNT_USERS)
 def list_stock_counts():
+    """
+    List stock counts
+    ---
+    tags:
+      - Stock Counts
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: status, in: query, type: string, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated stock count list
+    """
     user = current_user()
     q = parse_query(StockCountQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
@@ -114,12 +152,53 @@ def list_stock_counts():
 @stock_counts_bp.get("/<int:count_id>")
 @roles_required(*COUNT_USERS)
 def get_stock_count(count_id):
+    """
+    Get a stock count
+    ---
+    tags:
+      - Stock Counts
+    security:
+      - Bearer: []
+    parameters:
+      - {name: count_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Stock count found
+      404:
+        description: Stock count not found
+    """
     return jsonify(StockCountOutSchema().dump(_get_count(current_user(), count_id)))
 
 
 @stock_counts_bp.patch("/<int:count_id>/items/<int:batch_id>")
 @roles_required(*COUNT_USERS)
 def update_count_item(count_id, batch_id):
+    """
+    Update a stock count batch item
+    ---
+    tags:
+      - Stock Counts
+    security:
+      - Bearer: []
+    parameters:
+      - {name: count_id, in: path, type: integer, required: true}
+      - {name: batch_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [counted_quantity]
+          properties:
+            counted_quantity: {type: number}
+    responses:
+      200:
+        description: Count item updated
+      404:
+        description: Count or batch not found
+      409:
+        description: Stock count is not in progress
+    """
     user = current_user()
     stock_count = _get_count(user, count_id)
     if stock_count.status != "in_progress":
@@ -146,6 +225,23 @@ def update_count_item(count_id, batch_id):
 @stock_counts_bp.post("/<int:count_id>/finalize")
 @roles_required(*COUNT_USERS)
 def finalize_stock_count(count_id):
+    """
+    Finalize a stock count
+    ---
+    tags:
+      - Stock Counts
+    security:
+      - Bearer: []
+    parameters:
+      - {name: count_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Stock count finalized
+      422:
+        description: One or more batches are not counted
+      409:
+        description: Count state or stock changed during the count
+    """
     user = current_user()
     stock_count = _get_count(user, count_id)
     if stock_count.status != "in_progress":
@@ -193,6 +289,23 @@ def finalize_stock_count(count_id):
 @stock_counts_bp.post("/<int:count_id>/cancel")
 @roles_required(*COUNT_USERS)
 def cancel_stock_count(count_id):
+    """
+    Cancel a stock count
+    ---
+    tags:
+      - Stock Counts
+    security:
+      - Bearer: []
+    parameters:
+      - {name: count_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Stock count cancelled
+      404:
+        description: Stock count not found
+      409:
+        description: Only in-progress counts can be cancelled
+    """
     user = current_user()
     stock_count = _get_count(user, count_id)
     if stock_count.status != "in_progress":

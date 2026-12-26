@@ -67,6 +67,22 @@ def _get_customer(user, customer_id):
 @customers_bp.get("")
 @roles_required(*CUSTOMER_READERS)
 def list_customers():
+    """
+    List customers
+    ---
+    tags:
+      - Customers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: active_only, in: query, type: boolean, required: false, default: true}
+      - {name: search, in: query, type: string, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated customer list
+    """
     user = current_user()
     q = parse_query(CustomerQuerySchema())
     stmt = (
@@ -97,6 +113,28 @@ def list_customers():
 @customers_bp.post("")
 @roles_required(*CUSTOMER_MANAGERS)
 def create_customer():
+    """
+    Create a customer
+    ---
+    tags:
+      - Customers
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [name]
+          properties:
+            name: {type: string}
+            phone: {type: string}
+            credit_limit: {type: number}
+    responses:
+      201:
+        description: Customer created
+    """
     user = current_user()
     data = parse_body(CustomerCreateSchema())
     customer = Customer(organization_id=user.organization_id, **data)
@@ -117,6 +155,21 @@ def create_customer():
 @customers_bp.get("/<int:customer_id>")
 @roles_required(*CUSTOMER_READERS)
 def get_customer(customer_id):
+    """
+    Get a customer
+    ---
+    tags:
+      - Customers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: customer_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Customer found
+      404:
+        description: Customer not found
+    """
     customer = _get_customer(current_user(), customer_id)
     return jsonify(CustomerOutSchema().dump(customer))
 
@@ -124,6 +177,31 @@ def get_customer(customer_id):
 @customers_bp.patch("/<int:customer_id>")
 @roles_required(*CUSTOMER_MANAGERS)
 def update_customer(customer_id):
+    """
+    Update a customer
+    ---
+    tags:
+      - Customers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: customer_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            name: {type: string}
+            phone: {type: string}
+            credit_limit: {type: number}
+            is_active: {type: boolean}
+    responses:
+      200:
+        description: Customer updated
+      404:
+        description: Customer not found
+    """
     user = current_user()
     customer = _get_customer(user, customer_id)
     db.session.refresh(customer, with_for_update=True)
@@ -150,6 +228,23 @@ def update_customer(customer_id):
 @customers_bp.get("/<int:customer_id>/credit-entries")
 @roles_required(*CUSTOMER_READERS)
 def list_credit_entries(customer_id):
+    """
+    List customer credit entries
+    ---
+    tags:
+      - Customers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: customer_id, in: path, type: integer, required: true}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated credit entries
+      404:
+        description: Customer not found
+    """
     user = current_user()
     customer = get_in_org_or_404(Customer, customer_id, user, "Customer")
     q = parse_query(PageQuerySchema())
@@ -175,6 +270,34 @@ def list_credit_entries(customer_id):
 @customers_bp.post("/<int:customer_id>/credit-entries")
 @roles_required(*CUSTOMER_MANAGERS)
 def create_credit_entry(customer_id):
+    """
+    Create a customer credit entry
+    ---
+    tags:
+      - Customers
+    security:
+      - Bearer: []
+    parameters:
+      - {name: customer_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [direction, amount]
+          properties:
+            direction: {type: string, enum: [charge, payment]}
+            amount: {type: number}
+            reference: {type: string}
+            notes: {type: string}
+    responses:
+      201:
+        description: Credit entry created
+      409:
+        description: Inactive customer or credit limit exceeded
+      422:
+        description: Payment exceeds balance
+    """
     user = current_user()
     customer = _get_customer(user, customer_id)
     db.session.refresh(customer, with_for_update=True)

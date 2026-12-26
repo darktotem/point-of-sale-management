@@ -31,6 +31,24 @@ def _ensure_email_free(email):
 @admin_bp.get("/users")
 @roles_required(GM)
 def list_users():
+    """
+    List organization users
+    ---
+    tags:
+      - Admin
+    security:
+      - Bearer: []
+    parameters:
+      - {name: role, in: query, type: string, required: false}
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated user list
+      403:
+        description: General manager role required
+    """
     user = current_user()
     q = parse_query(UserQuerySchema())
     stmt = select(User).where(User.organization_id == user.organization_id).order_by(User.name)
@@ -44,6 +62,35 @@ def list_users():
 @admin_bp.post("/users")
 @roles_required(GM)
 def create_user():
+    """
+    Create a user
+    ---
+    tags:
+      - Admin
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [name, email, role, password]
+          properties:
+            name: {type: string}
+            email: {type: string, format: email}
+            role: {type: string}
+            password: {type: string}
+            phone: {type: string}
+            branch_id: {type: integer}
+    responses:
+      201:
+        description: User created
+      409:
+        description: Email already exists
+      422:
+        description: Invalid role or branch assignment
+    """
     user = current_user()
     data = parse_body(UserCreateSchema())
     _ensure_email_free(data["email"])
@@ -69,6 +116,35 @@ def create_user():
 @admin_bp.patch("/users/<int:user_id>")
 @roles_required(GM)
 def update_user(user_id):
+    """
+    Update a user
+    ---
+    tags:
+      - Admin
+    security:
+      - Bearer: []
+    parameters:
+      - {name: user_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            name: {type: string}
+            phone: {type: string}
+            role: {type: string}
+            branch_id: {type: integer}
+            is_active: {type: boolean}
+            password: {type: string}
+    responses:
+      200:
+        description: User updated
+      404:
+        description: User not found
+      422:
+        description: Invalid role or branch assignment
+    """
     actor = current_user()
     member = get_in_org_or_404(User, user_id, actor, "User")
     data = parse_body(UserUpdateSchema())
@@ -100,6 +176,23 @@ def update_user(user_id):
 @admin_bp.post("/users/<int:user_id>/reset-totp")
 @roles_required(GM)
 def reset_user_totp(user_id):
+    """
+    Reset a user's TOTP authenticator
+    ---
+    tags:
+      - Admin
+    security:
+      - Bearer: []
+    parameters:
+      - {name: user_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: TOTP secret cleared
+      404:
+        description: User not found
+      403:
+        description: General manager role required
+    """
     actor = current_user()
     member = get_in_org_or_404(User, user_id, actor, "User")
     member.totp_secret = None

@@ -23,6 +23,29 @@ APPROVERS = (Role.SUPERVISOR, Role.GENERAL_MANAGER)
 @void_bp.post("/sales/<int:sale_id>/void-requests")
 @roles_required(Role.CASHIER, Role.SUPERVISOR)
 def request_void(sale_id):
+    """
+    Request a sale void
+    ---
+    tags:
+      - Voids
+    security:
+      - Bearer: []
+    parameters:
+      - {name: sale_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [reason]
+          properties:
+            reason: {type: string}
+    responses:
+      201:
+        description: Void request created
+      404:
+        description: Sale not found
+    """
     user = current_user()
     sale = _get_sale(user, sale_id)
     data = parse_body(VoidCreateSchema())
@@ -33,6 +56,22 @@ def request_void(sale_id):
 @void_bp.get("/void-requests")
 @roles_required(*APPROVERS)
 def list_void_requests():
+    """
+    List void requests
+    ---
+    tags:
+      - Voids
+    security:
+      - Bearer: []
+    parameters:
+      - {name: branch_id, in: query, type: integer, required: false}
+      - {name: status, in: query, type: string, required: false}
+      - {name: page, in: query, type: integer, required: false, default: 1}
+      - {name: per_page, in: query, type: integer, required: false, default: 20}
+    responses:
+      200:
+        description: Paginated void requests
+    """
     user = current_user()
     q = parse_query(VoidQuerySchema())
     branch_id = resolve_branch_id(user, q.get("branch_id"))
@@ -58,12 +97,52 @@ def list_void_requests():
 @void_bp.get("/void-requests/<int:void_id>")
 @roles_required(*APPROVERS)
 def get_void_request(void_id):
+    """
+    Get a void request
+    ---
+    tags:
+      - Voids
+    security:
+      - Bearer: []
+    parameters:
+      - {name: void_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Void request found
+      404:
+        description: Void request not found
+    """
     return jsonify(VoidOutSchema().dump(_get_void_request(current_user(), void_id)))
 
 
 @void_bp.post("/void-requests/<int:void_id>/approve-totp")
 @roles_required(*APPROVERS)
 def approve_void_totp(void_id):
+    """
+    Approve a void request with TOTP
+    ---
+    tags:
+      - Voids
+    security:
+      - Bearer: []
+    parameters:
+      - {name: void_id, in: path, type: integer, required: true}
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [code]
+          properties:
+            code: {type: string}
+    responses:
+      200:
+        description: Void request approved
+      422:
+        description: Invalid TOTP code
+      409:
+        description: TOTP is not configured
+    """
     user = current_user()
     void_request = _get_void_request(user, void_id)
     data = parse_body(VoidTotpSchema())
@@ -78,6 +157,21 @@ def approve_void_totp(void_id):
 @void_bp.post("/void-requests/<int:void_id>/approve")
 @roles_required(*APPROVERS)
 def approve_void_remote(void_id):
+    """
+    Approve a void request remotely
+    ---
+    tags:
+      - Voids
+    security:
+      - Bearer: []
+    parameters:
+      - {name: void_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Void request approved
+      404:
+        description: Void request not found
+    """
     user = current_user()
     void_request = _get_void_request(user, void_id)
     sale_service.approve_void(user, void_request, ApprovalMethod.REMOTE)
@@ -87,6 +181,21 @@ def approve_void_remote(void_id):
 @void_bp.post("/void-requests/<int:void_id>/reject")
 @roles_required(*APPROVERS)
 def reject_void(void_id):
+    """
+    Reject a void request
+    ---
+    tags:
+      - Voids
+    security:
+      - Bearer: []
+    parameters:
+      - {name: void_id, in: path, type: integer, required: true}
+    responses:
+      200:
+        description: Void request rejected
+      404:
+        description: Void request not found
+    """
     user = current_user()
     void_request = _get_void_request(user, void_id)
     sale_service.reject_void(user, void_request)
@@ -115,6 +224,17 @@ def _get_void_request(user, void_id):
 @void_bp.get("/approvers")
 @roles_required(Role.CASHIER, Role.SUPERVISOR, Role.GENERAL_MANAGER)
 def list_approvers():
+    """
+    List available void approvers
+    ---
+    tags:
+      - Voids
+    security:
+      - Bearer: []
+    responses:
+      200:
+        description: Eligible approver list
+    """
     user = current_user()
     approvers = db.session.scalars(
         select(User).where(

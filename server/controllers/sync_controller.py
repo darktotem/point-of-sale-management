@@ -16,6 +16,29 @@ SYNC_USERS = (Role.CASHIER, Role.SUPERVISOR, Role.GENERAL_MANAGER)
 @sync_bp.post("/sales")
 @roles_required(*SYNC_USERS)
 def sync_sales():
+    """
+    Sync offline sales
+    ---
+    tags:
+      - Sync
+    security:
+      - Bearer: []
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required: [sales]
+          properties:
+            sales:
+              type: array
+              items:
+                type: object
+    responses:
+      200:
+        description: Each sale reported as created, duplicate, or rejected
+    """
     user = current_user()
     data = parse_body(SalesSyncSchema())
     outcomes = []
