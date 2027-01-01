@@ -1,0 +1,8 @@
+{
+    "rewrites": [
+        {
+            "source": "/api/(.*)",
+            "destination": "https://point-of-sale-management.vercel.app/api/:path*"
+        }
+    ]
+}
